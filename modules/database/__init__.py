@@ -1,1 +1,1 @@
-from .database import User, Channel, DicePlan, engine, create_table, defult_data
+from .database import User, Channel, DicePlan, Configs, defult_data, create_table, Session, engine

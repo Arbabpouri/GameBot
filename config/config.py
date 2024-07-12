@@ -6,3 +6,6 @@ class BotConfig:
     BOT_USERNAME = "NovinanGameBot"  # Without @, example NovinGostardeBot
     DEFULT_ADMINS_USER_ID = {2056493966, }
     CREATOR_USER_ID = 2056493966
+    SUPPORT_USERNAME = "Jarrare" # without @, example Jarrae
+    DEFULT_TRUST_CHANNEL_URL = "t.me/Novinan_ir" # url form, not username
+    

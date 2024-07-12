@@ -1,5 +1,5 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Session
-from sqlalchemy import String, ForeignKey, create_engine
+from sqlalchemy import String, ForeignKey, create_engine, Integer
 from typing import List
 from config import BotConfig
 
@@ -11,9 +11,13 @@ class Base(DeclarativeBase):
 class User(Base):
     __tablename__ = "users"
     user_id: Mapped[int] = mapped_column(unique=True)
-    balance: Mapped[int]
+    balance: Mapped[int] = mapped_column(Integer, default=0)
     is_admin: Mapped[bool]
     channels: Mapped[List["Channel"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+
+class Referral(Base):
+    pass
 
 
 class Channel(Base):
@@ -29,6 +33,11 @@ class DicePlan(Base):
     __tablename__ = "dice_plans"
     title: Mapped[str] = mapped_column(String(300))
     coefficient: Mapped[int]
+
+
+class Configs(Base):
+    __tablename__ = "configs"
+    trust_channel_url: Mapped[str] = mapped_column(String(300))
 
 
 engine = create_engine("sqlite:///database.db", echo=False)
@@ -47,6 +56,7 @@ def defult_data() -> None:
 
         plan_1 = DicePlan(title="تاس زوج - ضریب 2", coefficient=2)
         plan_2 = DicePlan(title="تاس فرد - ضریب 2", coefficient=2)
+        configs = Configs(trust_channel_url=BotConfig.DEFULT_TRUST_CHANNEL_URL)
 
-        session.add_all([plan_1, plan_2])
+        session.add_all([plan_1, plan_2, configs])
         session.commit()

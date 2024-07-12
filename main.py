@@ -1,5 +1,15 @@
 from sys import argv
+from telethon.events import NewMessage, CallbackQuery
+from modules import NewMessageHandlers, CallBackQueryHandlers, client
+from modules.handlers.rules import *
+from modules.database import defult_data, create_table
 
+def main():
+    
+    client.add_event_handler(callback=NewMessageHandlers.user, event=NewMessage(func=user_move_text))
+
+    print("Bot Runned")
+    client.run_until_disconnected()
 
 
 if __name__ == '__main__':
@@ -7,15 +17,20 @@ if __name__ == '__main__':
     if len(argv) > 1:
         
         if argv[1] == "create-table":
-            pass
+            create_table()
 
         elif argv[1] == "defult-data":
-            pass
+            defult_data()
 
         else:
-            pass
+            print(
+                "error in send arg , args must be : \n"
+                "\t 1 - \"run-bot\" : for running,\n"
+                "\t 2 - \"create-table\" : for create database table\n"
+                "\t 3 - \"defult-data\" : for add defult data to database\n"
+            )
 
     else:
 
-        pass
+        main()
         # run bot
