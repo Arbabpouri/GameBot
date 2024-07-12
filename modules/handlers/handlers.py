@@ -8,6 +8,9 @@ from ..database import User, Channel, DicePlan
 from .app import client
 
 
+def add_user(user_id: int) -> None:
+    pass
+
 
 class HandlerBase(ABC):
 
