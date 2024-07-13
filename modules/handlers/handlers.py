@@ -6,10 +6,25 @@ from config import Strings, BotConfig
 from .buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
 from ..database import User, Channel, DicePlan, Session, engine, Configs
 from .app import client
+from .step import Step, step_limit
 
 
-def add_user(user_id: int) -> None:
-    pass
+# function for add new users if not database
+def add_user(user_id: int):
+    with Session(engine) as session:
+
+        user = session.query(User).filter_by(user_id=int(user_id)).first()
+
+        if not user:
+            user = User(user_id=int(user_id))
+            session.add(user)
+            session.commit()
+
+
+# del user from step
+def del_step(user_id: int) -> None:
+    if int(user_id) in step_limit:
+        del step_limit[int(user_id)]
 
 
 class HandlerBase(ABC):
@@ -46,6 +61,7 @@ class NewMessageHandlers(HandlerBase):
         match (str(event.message.message)):
 
             case "/start":
+                del_step(event.sender_id)
                 await client.send_message(event.chat_id, Strings.START_MENU, buttons=TextButtons.START_MENU)
 
             case TextButtonsString.RULES:
