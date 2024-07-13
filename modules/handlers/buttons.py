@@ -13,6 +13,9 @@ class TextButtonsString:
     RULES = "⚖️|قوانین|⚖️"
     TRUST = "🕵️‍♂️|چطور اعتماد کنم؟|🕵️‍♂️"
     CONTACT_US = "☎️|ارتباط با پشتیبانی|☎️"
+    TRON = "🪙|ترون|🪙"
+    REFERRAL = "👥|زیر مجموعه گیری|👥"
+    BACK_TO_START = "🔙|بازگشت به منو|🔙"
 
 # Button.text(text=TextButtonsString, resize=True, single_use=True)
 
@@ -34,6 +37,16 @@ class TextButtons:
         ),
         (
             Button.text(text=TextButtonsString.CONTACT_US, resize=True, single_use=False),
+        ),
+    )
+
+    DEPOSIT_PLAN = (
+        (
+            Button.text(text=TextButtonsString.TRON, resize=True, single_use=True),
+            Button.text(text=TextButtonsString.REFERRAL, resize=True, single_use=True)
+        ),
+        (
+            Button.text(text=TextButtonsString.BACK_TO_START, resize=True, single_use=True),
         ),
     )
 

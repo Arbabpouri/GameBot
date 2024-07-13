@@ -2,9 +2,9 @@ from telethon.custom import Message
 from telethon.events import CallbackQuery
 from abc import ABC, abstractmethod
 
-from config import Strings
+from config import Strings, BotConfig
 from .buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
-from ..database import User, Channel, DicePlan
+from ..database import User, Channel, DicePlan, Session, engine, Configs
 from .app import client
 
 
@@ -40,6 +40,8 @@ class NewMessageHandlers(HandlerBase):
 
     @staticmethod
     async def user(event: Message) -> None:
+
+        add_user(int(event.sender_id))
         
         match (str(event.message.message)):
 
@@ -47,14 +49,40 @@ class NewMessageHandlers(HandlerBase):
                 await client.send_message(event.chat_id, Strings.START_MENU, buttons=TextButtons.START_MENU)
 
             case TextButtonsString.RULES:
-                await client.send_message(entity=event.chat_id, message=Strings.RULES, buttons=TextButtons.START_MENU)
+                with Session(engine) as session:
+                    config = session.query(Configs).first()
+                await client.send_message(entity=event.chat_id, message=config.rules_text, buttons=TextButtons.START_MENU)
 
             case TextButtonsString.TRUST:
-                await client.send_message(entity=event.chat_id, message=Strings.TRUST, buttons=UrlButtons.trust_channel())
+                with Session(engine) as session:
+                    config = session.query(Configs).first()
+                await client.send_message(entity=event.chat_id, message=config.trust_text, buttons=UrlButtons.trust_channel(), parse_mode="html")
 
             case TextButtonsString.CONTACT_US:
                 await client.send_message(entity=event.chat_id, message=Strings.CONTACT_US, buttons=UrlButtons.CONTACT_US)
 
+            case TextButtonsString.MY_ACCOUNT:
+                with Session(engine) as session:
+                    user = session.query(User).filter_by(user_id=int(event.sender_id)).first()
+                await client.send_message(entity=event.chat_id, message=Strings.my_account(user), buttons=TextButtons.START_MENU, parse_mode='html')
+
+            case TextButtonsString.DEPOSIT_PANEL:
+                await client.send_message(entity=event.chat_id, message=Strings.SELECT, buttons=TextButtons.DEPOSIT_PLAN)
+
+            case TextButtonsString.TRON:
+                pass
+
+            case TextButtonsString.REFERRAL:
+                with Session(engine) as session:
+
+                    user = session.query(User).filter_by(user_id=int(event.sender_id)).first()
+                    configs = session.query(Configs).first()
+
+                message = await client.send_file(entity=event.chat_id, file=BotConfig.REFERRAL_IMAGE_ADDRESS, caption=Strings.referral_banner(event.sender_id, configs))
+                await client.send_message(entity=event.chat_id, message=Strings.referral_reply(user, configs), buttons=TextButtons.DEPOSIT_PLAN, reply_to=message)
+
+            case TextButtonsString.BACK_TO_START:
+                await client.send_message(entity=event.chat_id, message=Strings.BACKED, buttons=TextButtons.START_MENU)
 
 
 

@@ -1,5 +1,5 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Session
-from sqlalchemy import String, ForeignKey, create_engine, Integer
+from sqlalchemy import String, ForeignKey, create_engine, Integer, Text
 from typing import List
 from config import BotConfig
 
@@ -17,7 +17,7 @@ class User(Base):
 
 
 class Referral(Base):
-    pass
+    __tablename__ = "referrals"
 
 
 class Channel(Base):
@@ -37,7 +37,12 @@ class DicePlan(Base):
 
 class Configs(Base):
     __tablename__ = "configs"
-    trust_channel_url: Mapped[str] = mapped_column(String(300))
+    trust_channel_url: Mapped[str] = mapped_column(String(300), default=BotConfig.DEFULT_TRUST_CHANNEL_URL)
+    trust_text: Mapped[str] = mapped_column(Text(1000), default=BotConfig.DEFULT_TRUST_TEXT)
+    rules_text: Mapped[str] = mapped_column(Text(1000), default=BotConfig.DEFULT_RULES_TEXT)
+    entry_prize: Mapped[int] = mapped_column(Integer, default=BotConfig.DEFULT_ENTRY_PRIZE)
+    referral_bonus: Mapped[int] = mapped_column(Integer, default=BotConfig.DEFULT_REFERRAL_BONUS)
+
 
 
 engine = create_engine("sqlite:///database.db", echo=False)
@@ -56,7 +61,7 @@ def defult_data() -> None:
 
         plan_1 = DicePlan(title="تاس زوج - ضریب 2", coefficient=2)
         plan_2 = DicePlan(title="تاس فرد - ضریب 2", coefficient=2)
-        configs = Configs(trust_channel_url=BotConfig.DEFULT_TRUST_CHANNEL_URL)
+        configs = Configs()
 
         session.add_all([plan_1, plan_2, configs])
         session.commit()
