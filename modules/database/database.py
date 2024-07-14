@@ -11,13 +11,20 @@ class Base(DeclarativeBase):
 class User(Base):
     __tablename__ = "users"
     user_id: Mapped[int] = mapped_column(unique=True)
-    balance: Mapped[int] = mapped_column(Integer, default=0)
-    is_admin: Mapped[bool]
-    channels: Mapped[List["Channel"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    balance: Mapped[int] = mapped_column(default=BotConfig.DEFULT_ENTRY_PRIZE)
+    is_admin: Mapped[bool] = mapped_column(default=False)
+    referrals: Mapped[List["Referral"]] = relationship(back_populates="celler_user", cascade="all, delete-orphan", foreign_keys="Referral.celler_user_id")
+    invited_by: Mapped["Referral"] = relationship(back_populates="invited_by_user", uselist=False, foreign_keys="Referral.invited_by_user_id")
 
 
 class Referral(Base):
     __tablename__ = "referrals"
+    celler_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    celler_user: Mapped["User"] = relationship(back_populates="referrals", foreign_keys=[celler_user_id])
+    
+    invited_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    invited_by_user: Mapped["User"] = relationship(back_populates="invited_by", foreign_keys=[invited_by_user_id])
+
 
 
 class Channel(Base):
@@ -25,8 +32,6 @@ class Channel(Base):
     channel_id: Mapped[int] = mapped_column(unique=True)
     channel_name: Mapped[str] = mapped_column(String(300))
     channel_url: Mapped[str] = mapped_column(String(350))
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    user: Mapped["User"] = relationship(back_populates="channels")
 
 
 class DicePlan(Base):
@@ -38,8 +43,8 @@ class DicePlan(Base):
 class Configs(Base):
     __tablename__ = "configs"
     trust_channel_url: Mapped[str] = mapped_column(String(300), default=BotConfig.DEFULT_TRUST_CHANNEL_URL)
-    trust_text: Mapped[str] = mapped_column(Text(1000), default=BotConfig.DEFULT_TRUST_TEXT)
-    rules_text: Mapped[str] = mapped_column(Text(1000), default=BotConfig.DEFULT_RULES_TEXT)
+    trust_text: Mapped[str] = mapped_column(Text(1500), default=BotConfig.DEFULT_TRUST_TEXT)
+    rules_text: Mapped[str] = mapped_column(Text(1500), default=BotConfig.DEFULT_RULES_TEXT)
     entry_prize: Mapped[int] = mapped_column(Integer, default=BotConfig.DEFULT_ENTRY_PRIZE)
     referral_bonus: Mapped[int] = mapped_column(Integer, default=BotConfig.DEFULT_REFERRAL_BONUS)
 

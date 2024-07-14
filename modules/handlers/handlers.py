@@ -6,7 +6,7 @@ from config import Strings, BotConfig
 from .buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
 from ..database import User, Channel, DicePlan, Session, engine, Configs
 from .app import client
-from .step import Step, step_limit
+from .step import Step, step_limit, BasePermission
 
 
 # function for add new users if not database
@@ -48,7 +48,96 @@ class CallBackQueryHandlers(HandlerBase):
 
     @staticmethod
     async def admin(event: CallbackQuery.Event) -> None:
-        pass
+        data = event.data.decode()
+
+        match(data):
+
+            case InlineButtonsData.BACK_TO_ADMIN:
+                await event.edit(Strings.BACKED, buttons=InlineButtons.ADMIN_PANEL)
+
+            case InlineButtonsData.BOT_STATS:
+                with Session(engine) as session:
+                    users = session.query(User).count()
+                    channels = session.query(Channel).count()
+                
+                await event.answer(Strings.bot_stats(users, channels), alert=True)
+
+            case InlineButtonsData.ADMIN_SETTING_PANEL:
+                await event.edit(Strings.SELECT, buttons=InlineButtons.ADMIN_SETTING)
+
+            case InlineButtonsData.USER_SETTING_PANEL:
+                await event.edit(Strings.SELECT, buttons=InlineButtons.USER_SETTING)
+
+            case InlineButtonsData.CHANNEL_PANEL:
+                with Session(engine) as session:
+                    channels = session.query(Channel).all()
+                await event.edit(Strings.SELECT, buttons=InlineButtons.channels_panel(channels))
+
+            case InlineButtonsData.SEND_PANEL:
+                await event.edit(Strings.SELECT, buttons=InlineButtons.SEND_PANEL)
+
+            case InlineButtonsData.CHANGE_CONFIGS:
+                await event.edit(Strings.SELECT, buttons=InlineButtons.CONFIGS_PANEL)
+
+            case InlineButtonsData.ADD_ADMIN | InlineButtonsData.DELETE_ADMIN:
+                step = BasePermission(PART=Step.ADD_ADMIN if data == InlineButtonsData.ADD_ADMIN else Step.DELETE_ADMIN)
+                step_limit[int(event.sender_id)] = step
+                await event.edit(Strings.ENTER_USER_ID)
+
+            case InlineButtonsData.SHOW_ADMINS:
+                with Session(engine) as session:
+                    admins = session.query(User).filter_by(is_admin=True).all()
+                await event.edit(Strings.show_admins(admins), buttons=InlineButtons.ADMIN_SETTING, parse_mode='html')
+
+            case InlineButtonsData.ADD_CHANNEL:
+                step = BasePermission(PART=Step.ADD_CHANNEL)
+                step_limit[int(event.sender_id)] = step
+                await event.edit(Strings.ADD_CHANNEL)
+
+            case data if (str(data).startswith(InlineButtonsData.DELETE_CHANNEL)):
+                channel_id = str(data).replace(InlineButtonsData.DELETE_CHANNEL, '')
+                with Session(engine) as session:
+                    channel = session.query(Channel).filter_by(channel_id=int(channel_id)).first()
+
+                    if channel:
+                        session.delete(channel)
+                        session.commit()
+                        channels = session.query(Channel).all()
+                        await event.edit(Strings.DELETED, InlineButtons.channels_panel(channels))
+
+            case InlineButtonsData.BAN_USER | InlineButtonsData.UNBAN_USER:
+                step = BasePermission(PART=Step.BAN_USER if data == InlineButtonsData.BAN_USER else Step.UNBAN_USER)
+                step_limit[int(event.sender_id)] = step
+                await event.edit(Strings.ENTER_USER_ID)
+
+            case InlineButtonsData.SHOW_USER_INFO:
+                await event.answer(Strings.NEW_UPDATE)
+
+            case InlineButtonsData.CHANGE_ENTERY_PRIZE:
+                step = BasePermission(PART=Step.CHANGE_ENTERY_PRIZE)
+                step_limit[int(event.sender_id)] = step
+                await event.edit(Strings.ENTER_VALUE)
+
+            case InlineButtonsData.CHANGE_REFERRAL_BONUS:
+                step = BasePermission(PART=Step.CHANGE_REFERRAL_BONUS)
+                step_limit[int(event.sender_id)] = step
+                await event.edit(Strings.ENTER_VALUE)
+
+            case InlineButtonsData.CHANGE_HELP_TEXT:
+                step = BasePermission(PART=Step.CHANGE_HELP_TEXT)
+                step_limit[int(event.sender_id)] = step
+                await event.edit(Strings.ENTER_TEXT)
+
+            case InlineButtonsData.CHANGE_RULES_TEXT:
+                step = BasePermission(PART=Step.CHANGE_RULES_TEXT)
+                step_limit[int(event.sender_id)] = step
+                await event.edit(Strings.ENTER_TEXT)
+
+            case InlineButtonsData.CHANGE_TRUST_CHANNEL:
+                step = BasePermission(PART=Step.CHANGE_TRUST_CHANNEL)
+                step_limit[int(event.sender_id)] = step
+                await event.edit(Strings.ENTER_URL)
+
 
 
 class NewMessageHandlers(HandlerBase):
@@ -80,7 +169,7 @@ class NewMessageHandlers(HandlerBase):
             case TextButtonsString.MY_ACCOUNT:
                 with Session(engine) as session:
                     user = session.query(User).filter_by(user_id=int(event.sender_id)).first()
-                await client.send_message(entity=event.chat_id, message=Strings.my_account(user), buttons=TextButtons.START_MENU, parse_mode='html')
+                    await client.send_message(entity=event.chat_id, message=Strings.my_account(user), buttons=TextButtons.START_MENU, parse_mode='html')
 
             case TextButtonsString.DEPOSIT_PANEL:
                 await client.send_message(entity=event.chat_id, message=Strings.SELECT, buttons=TextButtons.DEPOSIT_PLAN)
@@ -94,17 +183,19 @@ class NewMessageHandlers(HandlerBase):
                     user = session.query(User).filter_by(user_id=int(event.sender_id)).first()
                     configs = session.query(Configs).first()
 
-                message = await client.send_file(entity=event.chat_id, file=BotConfig.REFERRAL_IMAGE_ADDRESS, caption=Strings.referral_banner(event.sender_id, configs))
-                await client.send_message(entity=event.chat_id, message=Strings.referral_reply(user, configs), buttons=TextButtons.DEPOSIT_PLAN, reply_to=message)
+                    message = await client.send_file(entity=event.chat_id, file=BotConfig.REFERRAL_IMAGE_ADDRESS, caption=Strings.referral_banner(event.sender_id, configs))
+                    await client.send_message(entity=event.chat_id, message=Strings.referral_reply(user, configs), buttons=TextButtons.DEPOSIT_PLAN, reply_to=message)
 
             case TextButtonsString.BACK_TO_START:
                 await client.send_message(entity=event.chat_id, message=Strings.BACKED, buttons=TextButtons.START_MENU)
 
 
-
     @staticmethod
     async def admin(event: Message) -> None:
-        pass
+        
+        match (str(event.message.message)):
+            case "/admin" | "/panel":
+                await client.send_message(entity=event.chat_id, message=Strings.ADMIN_PANEL, buttons=InlineButtons.ADMIN_PANEL)
 
 
 class NewMessageGetInformationsHandlers(HandlerBase):
@@ -116,6 +207,57 @@ class NewMessageGetInformationsHandlers(HandlerBase):
 
     @staticmethod
     async def admin(event: CallbackQuery.Event) -> None:
-        pass
+        
+        info = step_limit.get(int(event.sender_id))
+        if not info:
+            return
+        
+        match(info.PART):
+
+            case Step.ADD_ADMIN:
+                pass
+
+            case Step.DELETE_ADMIN:
+                pass
+
+            case Step.SHOW_ADMINS:
+                pass
+
+            case Step.ADD_CHANNEL:
+                pass
+
+            case Step.DELETE_CHANNEL:
+                pass
+
+            case Step.SHOW_CHANNELS:
+                pass
+
+            case Step.BAN_USER:
+                pass
+
+            case Step.UNBAN_USER:
+                pass
+
+            case Step.SHOW_USER_INFO:
+                pass
+
+            case Step.CHANGE_ENTERY_PRIZE:
+                pass
+
+            case Step.CHANGE_REFERRAL_BONUS:
+                pass
+
+            case Step.CHANGE_HELP_TEXT:
+                pass
+
+            case Step.CHANGE_RULES_TEXT:
+                pass
+
+            case Step.CHANGE_TRUST_CHANNEL:
+                pass
+
+
+
+
 
 

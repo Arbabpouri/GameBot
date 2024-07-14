@@ -1,3 +1,4 @@
+from typing import Iterable
 from modules.database import User, Configs
 from .config import BotConfig
 
@@ -8,6 +9,23 @@ class Strings:
     CONTACT_US = "💬 تنها جهت پیگیری برداشتتان پیام دهید👇"
     SELECT = "⭕️ یک مورد را انتخاب کنید👇"
     BACKED = "🔙 بازگشتید"
+    NEW_UPDATE = "💭 در اپدیت های بعدی اضافه میشود"
+    CANCEL =  "📍 برای کنسل کردن از \cancel استفاده کنید"
+    DELETED = "❌ با موفقیت حذف شد"
+    ADDED = "✅ با موفقیت اضافه شد"
+    ENTER_USER_ID = f"🔢 لطفا ایدی عددی را ارسال کنید\n\n{CANCEL}"
+    ENTER_TEXT = f"📜 لطفا متن را ارسال کنید : \n\n{CANCEL}"
+    ENTER_VALUE = f"📊 لطفا مقدار را وارد کنید : \n\n{CANCEL}"
+    ADD_CHANNEL = f"📌 لطفا ابتدا ربات را در کانال ادمین کرده و سپس یک پیام از کانال برای ربات فورارد کنید \n\n {CANCEL}"
+    ENTER_URL = f"🔑 لطفا لینک را ارسال کنید : \n\n{CANCEL}"
+
+
+    @staticmethod
+    def bot_stats(users: int, channels: int) -> str:
+        return (
+            f"🫂 | کاربران : {users}\n"
+            f"🔐 | کانال های قفل شده : {channels}\n"
+        )
     
 
     @staticmethod
@@ -15,7 +33,7 @@ class Strings:
         return (
             f"🔢 شناسه عددی : <code>{user.user_id}</code>\n\n"
             f"💳 موجودی شما : {user.balance:,} تومان\n\n"
-            "👥 تعداد زیر مجموعه های شما : {}"
+            f"👥 تعداد زیر مجموعه های شما : {len(user.referrals)}"
         )
     
     @staticmethod
@@ -35,6 +53,13 @@ class Strings:
         return (
             f"⚠️ بنر بالا را برای دوستانتان ارسال کنید و به ازای هر شخصی که با لینک شما در ربات عضو شود {referral_info.referral_bonus:,} تومان اعتبار هدیه دریافت خواهید کرد.\n\n"
 
-            "👥 تعداد زیرمجموعه شما: {}"
+            f"👥 تعداد زیرمجموعه شما: {len(user.referrals)}"
         )
     
+    @staticmethod
+    def show_admins(admins: Iterable[User]) -> str:
+        message = "👥 ادمین ها : \n\n"
+        for index, admin in enumerate(admins):
+            message += f"👤 <b>{index}</b> - <code>{admin.user_id}</code> \n"
+
+        return message
