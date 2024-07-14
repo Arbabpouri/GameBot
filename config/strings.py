@@ -13,11 +13,19 @@ class Strings:
     CANCEL =  "📍 برای کنسل کردن از \cancel استفاده کنید"
     DELETED = "❌ با موفقیت حذف شد"
     ADDED = "✅ با موفقیت اضافه شد"
+    NO_YOU = "⛔ نمیتوانید روی خود کاری کنید"
+    IS_CREATOR = "⛔ ایشان سازنده ربات است"
+    USER_EXIST = "👤 این شخص در لیست وجود دارد"
+    USER_NOT_EXIST = "👤 این شخص در لیست وجود ندارد, دقت کنید"
     ENTER_USER_ID = f"🔢 لطفا ایدی عددی را ارسال کنید\n\n{CANCEL}"
     ENTER_TEXT = f"📜 لطفا متن را ارسال کنید : \n\n{CANCEL}"
     ENTER_VALUE = f"📊 لطفا مقدار را وارد کنید : \n\n{CANCEL}"
     ADD_CHANNEL = f"📌 لطفا ابتدا ربات را در کانال ادمین کرده و سپس یک پیام از کانال برای ربات فورارد کنید \n\n {CANCEL}"
     ENTER_URL = f"🔑 لطفا لینک را ارسال کنید : \n\n{CANCEL}"
+    PLEASE_START_BOT = "⚠ باید اول ربات را استارت کند"
+    ENTER_NUMBER = "⛔ فقط مقدار عددی وارد کنید ⛔"
+    BOT_NOT_ADMIN = ""
+    ERROR = ""
 
 
     @staticmethod

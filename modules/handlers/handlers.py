@@ -1,5 +1,7 @@
 from telethon.custom import Message
 from telethon.events import CallbackQuery
+from telethon.types import Channel as ChannelInstance, PeerChannel
+from telethon.tl.functions.channels import GetFullChannelRequest
 from abc import ABC, abstractmethod
 
 from config import Strings, BotConfig
@@ -139,7 +141,6 @@ class CallBackQueryHandlers(HandlerBase):
                 await event.edit(Strings.ENTER_URL)
 
 
-
 class NewMessageHandlers(HandlerBase):
 
     @staticmethod
@@ -201,12 +202,12 @@ class NewMessageHandlers(HandlerBase):
 class NewMessageGetInformationsHandlers(HandlerBase):
 
     @staticmethod
-    async def user(event: CallbackQuery.Event) -> None:
+    async def user(event: Message) -> None:
         pass
 
 
     @staticmethod
-    async def admin(event: CallbackQuery.Event) -> None:
+    async def admin(event: Message) -> None:
         
         info = step_limit.get(int(event.sender_id))
         if not info:
@@ -214,28 +215,75 @@ class NewMessageGetInformationsHandlers(HandlerBase):
         
         match(info.PART):
 
-            case Step.ADD_ADMIN:
-                pass
+            case Step.ADD_ADMIN | Step.DELETE_ADMIN:
+                user_id = str(event.message.message)
 
-            case Step.DELETE_ADMIN:
-                pass
+                if user_id == str(event.sender_id):
+                    await event.reply(Strings.NO_YOU)
 
-            case Step.SHOW_ADMINS:
-                pass
+                elif user_id == str(BotConfig.CREATOR_USER_ID):
+                    await event.reply(Strings.IS_CREATOR)
+
+                elif user_id.isnumeric():
+
+                    with Session(engine) as session:
+                        user = session.query(User).filter_by(user_id=int(user_id)).first()
+
+                        if user:
+
+                            if user.is_admin:
+
+                                if info.PART == Step.ADD_ADMIN:
+                                    await event.reply(Strings.USER_EXIST)
+                                else:
+                                    user.is_admin = False
+                                    session.commit()
+                                    await event.reply(Strings.DELETED, buttons=InlineButtons.ADMIN_SETTING)
+                                    del_step(event.sender_id)
+                            else:
+
+                                if info.PART == Step.ADD_ADMIN:
+                                    user.is_admin = True
+                                    session.commit()
+                                    await event.reply(Strings.ADDED, buttons=InlineButtons.ADMIN_SETTING)
+                                    del_step(event.sender_id)
+                                else:
+                                    await event.reply(Strings.USER_NOT_EXIST)
+
+                        else:
+                            await event.reply(Strings.PLEASE_START_BOT)
+                else:
+
+                    await event.reply(Strings.ENTER_NUMBER)
 
             case Step.ADD_CHANNEL:
-                pass
+                if event.forward and (isinstance((channel := await event.forward.get_chat()), ChannelInstance)):
+                    try:
+                        if channel.admin_rights:
+                            with Session(engine) as session:
+                                channel = session.query(Channel).filter_by(channel_id=channel.id).first()
+                                
+                                try:
 
-            case Step.DELETE_CHANNEL:
-                pass
+                                    if not channel:
+                                        channel_info = await client(GetFullChannelRequest(PeerChannel(int(channel.id))))
+                                        channel = Channel(channel_id=int(channel.id), channel_name=channel.title, channel_url=channel_info.full_chat.exported_invite.link)
+                                        session.add(channel)
+                                        session.commit()
+                                    
+                                    await event.reply(Strings.ADDED, buttons=InlineButtons.ADMIN_PANEL)
 
-            case Step.SHOW_CHANNELS:
-                pass
+                                except Exception as e:
+                                    await event.edit(Strings.BOT_NOT_ADMIN)
 
-            case Step.BAN_USER:
-                pass
+                        else:
+                            await event.reply(Strings.BOT_NOT_ADMIN)
+                    except Exception as e:
+                        print(e)
+                        await event.reply(Strings.ERROR, buttons=InlineButtons.ADMIN_PANEL)
+                        del_step(event.sender_id)
 
-            case Step.UNBAN_USER:
+            case Step.BAN_USER | Step.UNBAN_USER:
                 pass
 
             case Step.SHOW_USER_INFO:

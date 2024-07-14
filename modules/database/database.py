@@ -13,6 +13,7 @@ class User(Base):
     user_id: Mapped[int] = mapped_column(unique=True)
     balance: Mapped[int] = mapped_column(default=BotConfig.DEFULT_ENTRY_PRIZE)
     is_admin: Mapped[bool] = mapped_column(default=False)
+    is_ban: Mapped[bool] = mapped_column(default=False)
     referrals: Mapped[List["Referral"]] = relationship(back_populates="celler_user", cascade="all, delete-orphan", foreign_keys="Referral.celler_user_id")
     invited_by: Mapped["Referral"] = relationship(back_populates="invited_by_user", uselist=False, foreign_keys="Referral.invited_by_user_id")
 
@@ -24,7 +25,6 @@ class Referral(Base):
     
     invited_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     invited_by_user: Mapped["User"] = relationship(back_populates="invited_by", foreign_keys=[invited_by_user_id])
-
 
 
 class Channel(Base):
