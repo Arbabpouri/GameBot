@@ -1,14 +1,18 @@
 from telethon.custom import Message
 from telethon.events import CallbackQuery
-from telethon.types import Channel as ChannelInstance, PeerChannel
+from telethon.types import PeerChannel, PeerUser, Channel as ChannelInstance
+from telethon.errors.rpcerrorlist import FloodWaitError
 from telethon.tl.functions.channels import GetFullChannelRequest
 from abc import ABC, abstractmethod
+from re import match
+from typing import Iterable, Any
+from asyncio import sleep
 
 from config import Strings, BotConfig
 from .buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
 from ..database import User, Channel, DicePlan, Session, engine, Configs
 from .app import client
-from .step import Step, step_limit, BasePermission
+from .step import Step, step_limit, BasePermission, GetUserId
 
 
 # function for add new users if not database
@@ -24,9 +28,31 @@ def add_user(user_id: int):
 
 
 # del user from step
-def del_step(user_id: int) -> None:
+def del_step(user_id: int) -> bool:
     if int(user_id) in step_limit:
         del step_limit[int(user_id)]
+        return True
+    return False
+
+
+# send message to users function
+async def send_to_users(users_id: Iterable[int], message: Any) -> int:
+    secsess = 0
+
+    for user in users_id:
+        try:
+            
+            await client.send_message(entity=PeerUser(user), message=message)
+            secsess += 1
+            await sleep(0.3)
+        except FloodWaitError as e:
+            await sleep(e.seconds + 2)
+        
+        except Exception as e:
+            print(e)
+        
+    return secsess
+
 
 
 class HandlerBase(ABC):
@@ -78,6 +104,16 @@ class CallBackQueryHandlers(HandlerBase):
             case InlineButtonsData.SEND_PANEL:
                 await event.edit(Strings.SELECT, buttons=InlineButtons.SEND_PANEL)
 
+            case InlineButtonsData.SEND_TO_USER:
+                step = BasePermission(PART=Step.SEND_TO_USER)
+                step_limit[int(event.sender_id)] = step
+                await event.reply(Strings.ENTER_USER_ID)
+
+            case InlineButtonsData.SEND_TO_USERS:
+                step = BasePermission(PART=Step.SEND_TO_USERS)
+                step_limit[int(event.sender_id)] = step
+                await event.reply(Strings.ENTER_MESSAGE)
+
             case InlineButtonsData.CHANGE_CONFIGS:
                 await event.edit(Strings.SELECT, buttons=InlineButtons.CONFIGS_PANEL)
 
@@ -105,7 +141,7 @@ class CallBackQueryHandlers(HandlerBase):
                         session.delete(channel)
                         session.commit()
                         channels = session.query(Channel).all()
-                        await event.edit(Strings.DELETED, InlineButtons.channels_panel(channels))
+                        await event.edit(Strings.DELETED, buttons=InlineButtons.channels_panel(channels))
 
             case InlineButtonsData.BAN_USER | InlineButtonsData.UNBAN_USER:
                 step = BasePermission(PART=Step.BAN_USER if data == InlineButtonsData.BAN_USER else Step.UNBAN_USER)
@@ -153,6 +189,10 @@ class NewMessageHandlers(HandlerBase):
             case "/start":
                 del_step(event.sender_id)
                 await client.send_message(event.chat_id, Strings.START_MENU, buttons=TextButtons.START_MENU)
+
+            case "/cancel":
+                if del_step(event.sender_id):
+                    await event.reply(Strings.CANCELED, buttons=TextButtons.START_MENU)
 
             case TextButtonsString.RULES:
                 with Session(engine) as session:
@@ -251,7 +291,7 @@ class NewMessageGetInformationsHandlers(HandlerBase):
                                     await event.reply(Strings.USER_NOT_EXIST)
 
                         else:
-                            await event.reply(Strings.PLEASE_START_BOT)
+                            await event.reply(Strings.USER_NOT_EXIST)
                 else:
 
                     await event.reply(Strings.ENTER_NUMBER)
@@ -261,51 +301,150 @@ class NewMessageGetInformationsHandlers(HandlerBase):
                     try:
                         if channel.admin_rights:
                             with Session(engine) as session:
-                                channel = session.query(Channel).filter_by(channel_id=channel.id).first()
+                                get_channel = session.query(Channel).filter_by(channel_id=channel.id).first()
                                 
                                 try:
 
-                                    if not channel:
+                                    if not get_channel:
                                         channel_info = await client(GetFullChannelRequest(PeerChannel(int(channel.id))))
-                                        channel = Channel(channel_id=int(channel.id), channel_name=channel.title, channel_url=channel_info.full_chat.exported_invite.link)
-                                        session.add(channel)
+                                        add_channel = Channel(channel_id=int(channel.id), channel_name=channel.title, channel_url=channel_info.full_chat.exported_invite.link)
+                                        session.add(add_channel)
                                         session.commit()
-                                    
-                                    await event.reply(Strings.ADDED, buttons=InlineButtons.ADMIN_PANEL)
+                                        del_step(event.sender_id)
+                                        await event.reply(Strings.ADDED, buttons=InlineButtons.ADMIN_PANEL)
+                                
+                                    else:
+                                        await event.reply(Strings.CHANNEL_ALREADY_EXIST)
 
                                 except Exception as e:
-                                    await event.edit(Strings.BOT_NOT_ADMIN)
+                                    print(e)
+                                    await event.reply(Strings.BOT_NOT_ADMIN)
 
                         else:
                             await event.reply(Strings.BOT_NOT_ADMIN)
+
                     except Exception as e:
                         print(e)
                         await event.reply(Strings.ERROR, buttons=InlineButtons.ADMIN_PANEL)
                         del_step(event.sender_id)
+                
+                else:
+                    await event.reply(Strings.ADD_CHANNEL)
 
             case Step.BAN_USER | Step.UNBAN_USER:
-                pass
+                user_id = str(event.message.message)
+                if user_id.isnumeric():
+                    
+                    with Session(engine) as session:
+                        user = session.query(User).filter_by(user_id=int(user_id)).first()
+
+                        if user:
+                            
+                            user.is_ban = True if info.PART == Step.BAN_USER else False
+                            session.commit()
+                            del_step(event.sender_id)
+                            await event.reply(Strings.UPDATED, buttons=InlineButtons.USER_SETTING)
+
+                        else:
+                            await event.reply(Strings.USER_NOT_EXIST)
+
+                else:
+                    await event.reply(Strings.ENTER_NUMBER)
+
+            case Step.SEND_TO_USER:
+                user_id = str(event.message.message)
+
+                if user_id.isnumeric():
+                    with Session(engine) as session:
+                        user = session.query(User).filter_by(user_id=int(user_id)).first()
+                    if user:
+                        step = GetUserId(PART=Step.GET_MESSAGE, USER_ID=int(user_id))
+                        step_limit[int(event.sender_id)] = step
+                        await event.reply(Strings.ENTER_MESSAGE)
+                    else:
+                        await event.reply(Strings.USER_NOT_EXIST)
+
+                else:
+                    await event.reply(Strings.ENTER_NUMBER)
+
+            case Step.SEND_TO_USERS | Step.GET_MESSAGE:
+                
+                
+                if info.PART == Step.SEND_TO_USERS:
+                    with Session(engine) as session:
+                        users = session.query(User).all()
+                        users = [user.user_id for user in users]
+
+                else:
+                    users = (info.USER_ID, )
+                
+                del_step(event.sender_id)
+                await event.reply(Strings.SENDING, buttons=InlineButtons.SEND_PANEL)
+                sucsess = await send_to_users(users_id=users, message=event.message)
+                await event.reply(Strings.message_sended(success_num=sucsess))
 
             case Step.SHOW_USER_INFO:
-                pass
+                await event.reply(Strings.NEW_UPDATE, buttons=InlineButtons.USER_SETTING)
+                del_step(event.sender_id)
 
-            case Step.CHANGE_ENTERY_PRIZE:
-                pass
+            case Step.CHANGE_ENTERY_PRIZE | Step.CHANGE_REFERRAL_BONUS:
+                value = str(event.message.message)
 
-            case Step.CHANGE_REFERRAL_BONUS:
-                pass
+                if value.isnumeric():
+                    
+                    with Session(engine) as session:
+                        configs = session.query(Configs).first()
+                       
+                        if info.PART == Step.CHANGE_ENTERY_PRIZE:
+                            configs.entry_prize = int(value)
+                        else:
+                            configs.referral_bonus = int(value)
+                        
+                        session.commit()
+                        del_step(event.sender_id)
+                        
+                        await event.reply(Strings.UPDATED, buttons=InlineButtons.CONFIGS_PANEL)
 
-            case Step.CHANGE_HELP_TEXT:
-                pass
+                else:
+                    await event.reply(Strings.ENTER_NUMBER)
 
-            case Step.CHANGE_RULES_TEXT:
-                pass
+            case Step.CHANGE_HELP_TEXT | Step.CHANGE_RULES_TEXT:
+                
+                text = str(event.message.message)
+
+                if len(text) <= BotConfig.TEXT_LONG:
+                    
+                    with Session(engine) as session:
+                        
+                        configs = session.query(Configs).first()
+
+                        if info.PART == Step.CHANGE_HELP_TEXT:
+                            configs.trust_text = text
+                        else:
+                            configs.rules_text = text
+                        
+                        session.commit()
+                        del_step(event.sender_id)
+                        await event.reply(Strings.UPDATED, buttons=InlineButtons.CONFIGS_PANEL)
+
+                else:
+
+                    await event.reply(Strings.TEXT_IS_LONG)
 
             case Step.CHANGE_TRUST_CHANNEL:
-                pass
-
-
-
-
-
-
+                text = str(event.message.message)
+                if match(r"(?:@|(?:(?:(?:https?://)?t(?:elegram)?)\.me\/))(\w{4,})$", text):
+                    with Session(engine) as session:
+                        
+                        configs = session.query(Configs).first()
+                        if text.startswith("@"):
+                            text = text.replace("@", "t.me/")
+                        configs.trust_channel_url = text
+                        session.commit()
+                    
+                    del_step(event.sender_id)
+                    await event.reply(Strings.UPDATED, buttons=InlineButtons.CONFIGS_PANEL)
+                
+                else:
+                    await event.reply(Strings.ENTER_URL)
+                    

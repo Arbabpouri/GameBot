@@ -6,6 +6,10 @@ class BasePermission(BaseModel):
     PART: int
 
 
+class GetUserId(BasePermission):
+    USER_ID: int
+
+
 @unique
 class Step(IntEnum):
     ADD_ADMIN = 0
@@ -24,6 +28,7 @@ class Step(IntEnum):
     CHANGE_ENTERY_PRIZE = 13
     CHANGE_TRUST_CHANNEL = 14
     CHANGE_REFERRAL_BONUS = 15
+    GET_MESSAGE = 16
 
 
 step_limit = dict()

@@ -43,8 +43,8 @@ class DicePlan(Base):
 class Configs(Base):
     __tablename__ = "configs"
     trust_channel_url: Mapped[str] = mapped_column(String(300), default=BotConfig.DEFULT_TRUST_CHANNEL_URL)
-    trust_text: Mapped[str] = mapped_column(Text(1500), default=BotConfig.DEFULT_TRUST_TEXT)
-    rules_text: Mapped[str] = mapped_column(Text(1500), default=BotConfig.DEFULT_RULES_TEXT)
+    trust_text: Mapped[str] = mapped_column(Text(BotConfig.TEXT_LONG), default=BotConfig.DEFULT_TRUST_TEXT)
+    rules_text: Mapped[str] = mapped_column(Text(BotConfig.TEXT_LONG), default=BotConfig.DEFULT_RULES_TEXT)
     entry_prize: Mapped[int] = mapped_column(Integer, default=BotConfig.DEFULT_ENTRY_PRIZE)
     referral_bonus: Mapped[int] = mapped_column(Integer, default=BotConfig.DEFULT_REFERRAL_BONUS)
 

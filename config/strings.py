@@ -10,7 +10,8 @@ class Strings:
     SELECT = "⭕️ یک مورد را انتخاب کنید👇"
     BACKED = "🔙 بازگشتید"
     NEW_UPDATE = "💭 در اپدیت های بعدی اضافه میشود"
-    CANCEL =  "📍 برای کنسل کردن از \cancel استفاده کنید"
+    CANCEL =  "📍 برای کنسل کردن از /cancel استفاده کنید"
+    CANCELED = "❤ عملیات با موفقیت کنسل شد"
     DELETED = "❌ با موفقیت حذف شد"
     ADDED = "✅ با موفقیت اضافه شد"
     NO_YOU = "⛔ نمیتوانید روی خود کاری کنید"
@@ -24,8 +25,13 @@ class Strings:
     ENTER_URL = f"🔑 لطفا لینک را ارسال کنید : \n\n{CANCEL}"
     PLEASE_START_BOT = "⚠ باید اول ربات را استارت کند"
     ENTER_NUMBER = "⛔ فقط مقدار عددی وارد کنید ⛔"
-    BOT_NOT_ADMIN = ""
-    ERROR = ""
+    BOT_NOT_ADMIN = "🤖 ربات ادمین نیست"
+    ERROR = "⁉💔 مشکلی پیش امد لطفا مجدد تلاش کنید و اگر چندمین بار است این پیام را میبینید به برنامه نویس گزارش کنید"
+    UPDATED = "💥 اپدیت شد"
+    TEXT_IS_LONG = "❌ تعداد کاراکتر های ارسالی زیاد است لطفا کوتاه تر کنید"
+    ENTER_MESSAGE = "💎 لطفا پیام خود را ارسال کنید"
+    SENDING = "📌 درحال ارسال . . ."
+    CHANNEL_ALREADY_EXIST = "⚠ این کانال وجود دارد لطفا کانال دیگری را ارسال کنید"
 
 
     @staticmethod
@@ -71,3 +77,8 @@ class Strings:
             message += f"👤 <b>{index}</b> - <code>{admin.user_id}</code> \n"
 
         return message
+    
+    @staticmethod
+    def message_sended(success_num: int) -> str:
+        return f"👥 پیام شما با موفقیت برای {success_num} نفر ارسال شد"
+    

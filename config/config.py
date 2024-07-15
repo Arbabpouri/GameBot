@@ -11,6 +11,7 @@ class BotConfig:
     DEFULT_TRUST_CHANNEL_URL = "t.me/Novinan_ir" # url form, not username
     DEFULT_ENTRY_PRIZE = 50000
     DEFULT_REFERRAL_BONUS = 20000
+    TEXT_LONG = 3000
     DEFULT_RULES_TEXT = (
         "1. هر کاربر میتواند تنها با یک اکانت در ربات فعالیت کند. درصورتی که مشاهده شود کاربری با جندین اکانت درحال فعالیت در ربات است موجب مسدود شدن تمامی اکانت های او میشود.\n\n"
         "2. برای درخواست برداشت باید حداقل 10 زیرمجموعه داشته باشید.\n\n"

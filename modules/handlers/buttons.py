@@ -99,7 +99,7 @@ class InlineButtonString:
     SEND_TO_USER = "✍🏻|پیام به کاربر|👤"
     SEND_TO_USERS = "✍🏻|پیام به کاربران|👥"
     BAN_USER = "❌| بن کردن کاربر"
-    UNBAN_USER = "✅  انبن کردن کاربر"
+    UNBAN_USER = "✅|  انبن کردن کاربر"
     SHOW_USER_INFO = "👀| مشخصات کاربر"
     CHANGE_RULES_TEXT = "⚙️| تغییر متن قوانین"
     CHANGE_HELP_TEXT = "⚙️| تغییر متن راهنما"
@@ -199,9 +199,13 @@ class InlineButtons:
             )
 
         buttons.append(
-            Button.inline(text=InlineButtonString.ADD_CHANNEL, data=InlineButtonsData.ADD_CHANNEL)
+            (
+                Button.inline(text=InlineButtonString.ADD_CHANNEL, data=InlineButtonsData.ADD_CHANNEL),
+            )
         )
         buttons.append(InlineButtons.BACK_TO_ADMIN)
+
+        return buttons
 
 
 # endregion
