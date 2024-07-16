@@ -1,5 +1,5 @@
 from typing import Iterable
-from modules.database import User, Configs
+from modules.database import User, Configs, Channel
 from .config import BotConfig
 
 
@@ -32,6 +32,7 @@ class Strings:
     ENTER_MESSAGE = "💎 لطفا پیام خود را ارسال کنید"
     SENDING = "📌 درحال ارسال . . ."
     CHANNEL_ALREADY_EXIST = "⚠ این کانال وجود دارد لطفا کانال دیگری را ارسال کنید"
+    JOIN_TO_CHANNELS = "⚠ برای فعالیت در ربات باید عضو کانال های زیر بشوید"
 
 
     @staticmethod
@@ -82,3 +83,18 @@ class Strings:
     def message_sended(success_num: int) -> str:
         return f"👥 پیام شما با موفقیت برای {success_num} نفر ارسال شد"
     
+
+    @staticmethod
+    def channel_deleted(channel: Channel) -> str:
+        return (
+            "📌 کانال به مشخصات زیر به خاطر حذف ربات از ادمین ها دیلیت شد\n\n"
+            f"🔸 id : {channel.channel_id}\n"
+            f"🔸 title : {channel.channel_name}\n"
+            f"🔸 url : {channel.channel_url}\n"
+        )
+    
+    @staticmethod
+    def referral_bonus(invited_user_id: int, amount: int) -> str:
+        return (
+            f"💰 کاربر عزیز شما زیر مجموعه جدید گرفتید به ایدی <code>{invited_user_id}</code> و مقدار {amount:,} به شما داده شد"
+        )

@@ -76,10 +76,13 @@ class InlineButtonsData:
     CHANGE_ENTERY_PRIZE = "CHANGE_ENTERY_PRIZE"
     CHANGE_TRUST_CHANNEL = "CHANGE_TRUST_CHANNEL"
     CHANGE_REFERRAL_BONUS = "CHANGE_REFERRAL_BONUS"
+    JOINED_IN_CHANNEL = "JOINED_IN_CHANNEL_"
+    
 
     BACK_TO_ADMIN = "BACK_TO_ADMIN"
 
     delete_channel = lambda channel_id: f"{InlineButtonsData.DELETE_CHANNEL}{channel_id}"
+    joined_in_channel = lambda user_id: f"{InlineButtonsData.JOINED_IN_CHANNEL}{user_id}"
 
 
 
@@ -106,6 +109,7 @@ class InlineButtonString:
     CHANGE_ENTERY_PRIZE = "⚙️| تغییر هدیه استارت"
     CHANGE_TRUST_CHANNEL = "⚙️| تغییر کانال اعتماد"
     CHANGE_REFERRAL_BONUS = "⚙️| تغییر هزینه زیرمجموعه"
+    JOINED_IN_CHANNEL = "تایید عضویت ✅"
 
     BACK_TO_ADMIN = "📍 | بازگشت"
 
@@ -208,6 +212,11 @@ class InlineButtons:
         return buttons
 
 
+    @staticmethod
+    def check_joined(user_id: int | None = None) -> Tuple[Button]:
+        return Button.inline(text=InlineButtonString.JOINED_IN_CHANNEL, data=InlineButtonsData.joined_in_channel(user_id))
+        
+
 # endregion
 
 # region UrlButton
@@ -219,6 +228,8 @@ class UrlButtonString:
 
 
 class UrlButtons:
+    
+    
     CONTACT_US = (
         (
             Button.url(text=UrlButtonString.CONTACT_US, url=f"t.me/{BotConfig.SUPPORT_USERNAME}"),
@@ -235,6 +246,23 @@ class UrlButtons:
                 Button.url(text=UrlButtonString.TRUST_CHANNEL, url=info.trust_channel_url)
             ),
         )
+    
+
+    @staticmethod
+    def channels_locked(channels: Iterable[Channel], invited_user_id: int | None = None) -> List[Tuple[Button]]:
+        
+        buttons = []
+
+        for channel in channels:
+            
+            try:
+                buttons.append((Button.url(text=channel.channel_name, url=channel.channel_url),))
+            except Exception as e:
+                print(e)
+
+        buttons.append((InlineButtons.check_joined(invited_user_id),))
+
+        return buttons
 
 
 # endregion

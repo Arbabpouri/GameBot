@@ -14,17 +14,19 @@ class User(Base):
     balance: Mapped[int] = mapped_column(default=BotConfig.DEFULT_ENTRY_PRIZE)
     is_admin: Mapped[bool] = mapped_column(default=False)
     is_ban: Mapped[bool] = mapped_column(default=False)
-    referrals: Mapped[List["Referral"]] = relationship(back_populates="celler_user", cascade="all, delete-orphan", foreign_keys="Referral.celler_user_id")
-    invited_by: Mapped["Referral"] = relationship(back_populates="invited_by_user", uselist=False, foreign_keys="Referral.invited_by_user_id")
+    referrals: Mapped[List["Referral"]] = relationship(back_populates="invited_by_user", cascade="all, delete-orphan", foreign_keys="Referral.invited_by_user_id")
+    invited_by: Mapped["Referral"] = relationship(back_populates="invited_user", uselist=False, foreign_keys="Referral.invited_user_id")
 
 
 class Referral(Base):
     __tablename__ = "referrals"
-    celler_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    celler_user: Mapped["User"] = relationship(back_populates="referrals", foreign_keys=[celler_user_id])
-    
     invited_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    invited_by_user: Mapped["User"] = relationship(back_populates="invited_by", foreign_keys=[invited_by_user_id])
+    invited_by_user: Mapped["User"] = relationship(back_populates="referrals", foreign_keys=[invited_by_user_id])
+    
+    invited_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    invited_user: Mapped["User"] = relationship(back_populates="invited_by", foreign_keys=[invited_user_id])
+
+    is_active: Mapped[bool] = mapped_column(default=False)
 
 
 class Channel(Base):

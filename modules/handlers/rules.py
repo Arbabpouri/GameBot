@@ -19,11 +19,12 @@ def is_ban(user_id: int) -> bool:
     
     return False
 
+
 async def user_move_text(event) -> bool:
     return ((event.message.message in ("/start", "/cancel") or event.sender_id not in step_limit.keys()) and event.is_private and not is_ban(event.sender_id))
 
 async def user_move_inline(event) -> bool:
-    return ((event.sender_id not in step_limit or str(event.data.decode()) == InlineButtonsData.CANCEL_PROCESS) and event.is_private and not is_ban(event.sender_id))
+    return (event.sender_id not in step_limit and event.is_private and not is_ban(event.sender_id))
 
 async def admin_move_text(event) -> bool:
     return (await user_move_text(event) and is_admin(user_id=event.sender_id) and not is_ban(event.sender_id))

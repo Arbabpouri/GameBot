@@ -2,7 +2,8 @@ from telethon.custom import Message
 from telethon.events import CallbackQuery
 from telethon.types import PeerChannel, PeerUser, Channel as ChannelInstance
 from telethon.errors.rpcerrorlist import FloodWaitError
-from telethon.tl.functions.channels import GetFullChannelRequest
+from telethon.tl.functions.channels import GetFullChannelRequest, GetParticipantRequest
+from telethon.errors.rpcerrorlist import UserNotParticipantError, ChatAdminRequiredError, ChannelPrivateError
 from abc import ABC, abstractmethod
 from re import match
 from typing import Iterable, Any
@@ -10,22 +11,180 @@ from asyncio import sleep
 
 from config import Strings, BotConfig
 from .buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
-from ..database import User, Channel, DicePlan, Session, engine, Configs
+from ..database import User, Channel, DicePlan, Session, engine, Configs, Referral, and_
 from .app import client
 from .step import Step, step_limit, BasePermission, GetUserId
 
 
+async def check_join(user_id: int, invited_by_user_id: int | None = None) -> bool:
+
+    with Session(engine) as session:
+        channels = session.query(Channel).all()
+
+        if not channels:
+            return True
+
+        not_joined = []
+        not_admin = []
+
+        for channel in channels:
+
+            try:
+
+                await client(GetParticipantRequest(PeerChannel(channel.channel_id), PeerUser(int(user_id))))
+
+            except UserNotParticipantError:
+                not_joined.append(channel)
+            
+            except (ChatAdminRequiredError, ChannelPrivateError):
+                not_admin.append(channel)
+                session.delete(channel)
+
+            except Exception as e:
+                print(e)
+                return True
+        
+        session.commit()
+
+        for channel in not_admin:
+            try:
+                await client.send_message(PeerUser(BotConfig.CREATOR_USER_ID), message=Strings.channel_deleted(channel))
+            except Exception as e:
+                print(e)
+        if not_joined:
+            await client.send_message(PeerUser(user_id), Strings.JOIN_TO_CHANNELS, buttons=UrlButtons.channels_locked(not_joined, invited_by_user_id))
+            return False
+        return True
+
+
+
 # function for add new users if not database
-def add_user(user_id: int):
+async def add_user(user_id: int, invited_by_user_id: int | None = None) -> None:
+    
     with Session(engine) as session:
 
         user = session.query(User).filter_by(user_id=int(user_id)).first()
 
         if not user:
-            user = User(user_id=int(user_id))
+            configs = session.query(Configs).first()
+            user = User(user_id=int(user_id), balance=configs.entry_prize)
             session.add(user)
             session.commit()
+        
+        referral = session.query(Referral).filter_by(invited_user_id=int(user.id)).first()
+        is_joined = await check_join(user_id, invited_by_user_id)
+        ok = False
 
+        if referral:
+
+            if referral.is_active:
+                return True
+            elif is_joined:
+                ok = True
+            else:
+                return False
+        
+        elif not referral:
+            
+            if invited_by_user_id:
+
+                invited_by_user = session.query(User).filter_by(user_id=int(invited_by_user_id)).first()
+
+                if invited_by_user:
+            
+                    referral = Referral(invited_user_id=int(user.id), invited_by_user_id=int(invited_by_user.id))
+                    session.add(referral)
+                    session.commit()
+
+                if is_joined:
+                    ok = True
+
+                else:
+
+                    return False
+            else:
+
+                return is_joined
+        
+        if ok:
+
+            configs = session.query(Configs).first()
+            referral.is_active = True
+            if invited_by_user_id:
+                invited_by_user = session.query(User).filter_by(user_id=int(invited_by_user_id)).first()
+                if invited_by_user:
+                    invited_by_user.balance += configs.referral_bonus
+                    try:
+                        await client.send_message(PeerUser(invited_by_user_id), message=Strings.referral_bonus(user_id, configs.referral_bonus), parse_mode="html")
+                    except Exception as e:
+                        print(e)
+
+            session.commit()
+            return True
+
+
+
+# async def referral_is_ok(is_joined: bool, user_id: int, invited_by_user_id: int | None = None) -> bool:
+
+#     with Session(engine) as session:
+
+#         get_user = session.query(User).filter_by(user_id=int(user_id)).first()
+#         referral = None
+
+#         if get_user:
+#             referral = session.query(Referral).filter_by(invited_user_id=int(get_user.id)).first()
+#         else:
+#             await add_user(user_id)
+#             get_user = session.query(User).filter_by(user_id=int(user_id)).first()
+
+#         ok = False
+
+#         if referral:
+
+#             if referral.is_active:
+#                 return True
+#             elif is_joined:
+#                 ok = True
+#             else:
+#                 return False
+        
+#         elif not referral:
+            
+#             if invited_by_user_id:
+
+#                 invited_by_user = session.query(User).filter_by(user_id=int(invited_by_user_id)).first()
+
+#                 if invited_by_user:
+            
+#                     referral = Referral(invited_user_id=int(get_user.id), invited_by_user_id=int(invited_by_user.id))
+#                     session.add(referral)
+#                     session.commit()
+
+#                 if is_joined:
+#                     ok = True
+
+#                 else:
+
+#                     return False
+#             else:
+
+#                 return is_joined
+        
+#         if ok:
+#             configs = session.query(Configs).first()
+#             referral.is_active = True
+#             if invited_by_user_id:
+#                 invited_by_user = session.query(User).filter_by(user_id=int(invited_by_user_id)).first()
+#                 if invited_by_user:
+#                     invited_by_user.balance += configs.referral_bonus
+#                     try:
+#                         await client.send_message(PeerUser(invited_by_user_id), message=Strings.referral_bonus(user_id, configs.referral_bonus), parse_mode="html")
+#                     except Exception as e:
+#                         print(e)
+
+#             session.commit()
+#             return True
+                
 
 # del user from step
 def del_step(user_id: int) -> bool:
@@ -54,7 +213,6 @@ async def send_to_users(users_id: Iterable[int], message: Any) -> int:
     return secsess
 
 
-
 class HandlerBase(ABC):
 
     @abstractmethod
@@ -71,7 +229,26 @@ class CallBackQueryHandlers(HandlerBase):
 
     @staticmethod
     async def user(event: CallbackQuery.Event) -> None:
-        pass
+
+        data = str(event.data.decode())
+        invited_by_user_id = None
+
+        if data.startswith(InlineButtonsData.JOINED_IN_CHANNEL):
+            
+            invited_by = data.replace(InlineButtonsData.JOINED_IN_CHANNEL, '')
+            if invited_by.isnumeric():
+                invited_by_user_id = int(invited_by)
+
+        
+
+        if not await add_user(event.sender_id, invited_by_user_id):
+            return
+        
+        await event.answer(Strings.UPDATED)
+
+        match (data):
+            case 0:
+                pass
 
 
     @staticmethod
@@ -182,9 +359,20 @@ class NewMessageHandlers(HandlerBase):
     @staticmethod
     async def user(event: Message) -> None:
 
-        add_user(int(event.sender_id))
+        text = str(event.message.message)
+        invited_by_user_id = None
+
+        if text.startswith("/start "):
+            
+            invited_by = text.replace("/start ", '')
+            text = "/start"
+            if invited_by.isnumeric():
+                invited_by_user_id = int(invited_by)
+
+        if not await add_user(event.sender_id, invited_by_user_id):
+            return
         
-        match (str(event.message.message)):
+        match (text):
 
             case "/start":
                 del_step(event.sender_id)
@@ -193,6 +381,9 @@ class NewMessageHandlers(HandlerBase):
             case "/cancel":
                 if del_step(event.sender_id):
                     await event.reply(Strings.CANCELED, buttons=TextButtons.START_MENU)
+
+            case TextButtonsString.GAME_PANEL:
+                await client.send_message(entity=event.chat_id, message=Strings.SELECT)
 
             case TextButtonsString.RULES:
                 with Session(engine) as session:
@@ -211,6 +402,9 @@ class NewMessageHandlers(HandlerBase):
                 with Session(engine) as session:
                     user = session.query(User).filter_by(user_id=int(event.sender_id)).first()
                     await client.send_message(entity=event.chat_id, message=Strings.my_account(user), buttons=TextButtons.START_MENU, parse_mode='html')
+
+            case TextButtonsString.WITHDRAW:
+                pass
 
             case TextButtonsString.DEPOSIT_PANEL:
                 await client.send_message(entity=event.chat_id, message=Strings.SELECT, buttons=TextButtons.DEPOSIT_PLAN)
@@ -243,7 +437,13 @@ class NewMessageGetInformationsHandlers(HandlerBase):
 
     @staticmethod
     async def user(event: Message) -> None:
-        pass
+        info = step_limit.get(int(event.sender_id))
+        if not info:
+            return
+        
+        match (info.PART):
+            case 0:
+                pass
 
 
     @staticmethod
