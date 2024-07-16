@@ -48,7 +48,7 @@ class Strings:
         return (
             f"🔢 شناسه عددی : <code>{user.user_id}</code>\n\n"
             f"💳 موجودی شما : {user.balance:,} تومان\n\n"
-            f"👥 تعداد زیر مجموعه های شما : {len(user.referrals)}"
+            f"👥 تعداد زیر مجموعه های شما : {len(user.user_referrals)}"
         )
     
     @staticmethod
@@ -68,7 +68,7 @@ class Strings:
         return (
             f"⚠️ بنر بالا را برای دوستانتان ارسال کنید و به ازای هر شخصی که با لینک شما در ربات عضو شود {referral_info.referral_bonus:,} تومان اعتبار هدیه دریافت خواهید کرد.\n\n"
 
-            f"👥 تعداد زیرمجموعه شما: {len(user.referrals)}"
+            f"👥 تعداد زیرمجموعه شما: {len(user.user_referrals)}"
         )
     
     @staticmethod

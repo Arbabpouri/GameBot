@@ -1,4 +1,4 @@
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Session
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Session, backref
 from sqlalchemy import String, ForeignKey, create_engine, Integer, Text
 from typing import List
 from config import BotConfig
@@ -14,20 +14,9 @@ class User(Base):
     balance: Mapped[int] = mapped_column(default=BotConfig.DEFULT_ENTRY_PRIZE)
     is_admin: Mapped[bool] = mapped_column(default=False)
     is_ban: Mapped[bool] = mapped_column(default=False)
-    referrals: Mapped[List["Referral"]] = relationship(back_populates="invited_by_user", cascade="all, delete-orphan", foreign_keys="Referral.invited_by_user_id")
-    invited_by: Mapped["Referral"] = relationship(back_populates="invited_user", uselist=False, foreign_keys="Referral.invited_user_id")
-
-
-class Referral(Base):
-    __tablename__ = "referrals"
-    invited_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    invited_by_user: Mapped["User"] = relationship(back_populates="referrals", foreign_keys=[invited_by_user_id])
-    
-    invited_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
-    invited_user: Mapped["User"] = relationship(back_populates="invited_by", foreign_keys=[invited_user_id])
-
-    is_active: Mapped[bool] = mapped_column(default=False)
-
+    referral_active: Mapped[bool] = mapped_column(nullable=True, default=None)
+    invited_by: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=True, default=None)
+    referrals: Mapped[List["User"]] = relationship('User', remote_side='User.id', backref=backref('user_referrals'))
 
 class Channel(Base):
     __tablename__ = "channels"

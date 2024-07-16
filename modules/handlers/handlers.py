@@ -11,7 +11,7 @@ from asyncio import sleep
 
 from config import Strings, BotConfig
 from .buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
-from ..database import User, Channel, DicePlan, Session, engine, Configs, Referral, and_
+from ..database import User, Channel, DicePlan, Session, engine, Configs, and_
 from .app import client
 from .step import Step, step_limit, BasePermission, GetUserId
 
@@ -63,128 +63,36 @@ async def add_user(user_id: int, invited_by_user_id: int | None = None) -> None:
     
     with Session(engine) as session:
 
+        is_joined = await check_join(user_id, invited_by_user_id)
+
         user = session.query(User).filter_by(user_id=int(user_id)).first()
 
         if not user:
+
             configs = session.query(Configs).first()
             user = User(user_id=int(user_id), balance=configs.entry_prize)
+            
+            if invited_by_user_id and str(invited_by_user_id).isnumeric():
+                inviter_user = session.query(User).filter_by(user_id=int(user_id)).first()
+                if inviter_user:
+                    user.invited_by = inviter_user.id
+                    user.referral_active = False
+
             session.add(user)
             session.commit()
+            return True
         
-        referral = session.query(Referral).filter_by(invited_user_id=int(user.id)).first()
-        is_joined = await check_join(user_id, invited_by_user_id)
-        ok = False
-
-        if referral:
-
-            if referral.is_active:
-                return True
-            elif is_joined:
-                ok = True
-            else:
-                return False
-        
-        elif not referral:
-            
-            if invited_by_user_id:
-
-                invited_by_user = session.query(User).filter_by(user_id=int(invited_by_user_id)).first()
-
-                if invited_by_user:
-            
-                    referral = Referral(invited_user_id=int(user.id), invited_by_user_id=int(invited_by_user.id))
-                    session.add(referral)
-                    session.commit()
-
-                if is_joined:
-                    ok = True
-
-                else:
-
-                    return False
-            else:
-
-                return is_joined
-        
-        if ok:
-
+        elif user and user.referral_active == False and user.invited_by and is_joined:
+            user.referral_active = True
             configs = session.query(Configs).first()
-            referral.is_active = True
-            if invited_by_user_id:
-                invited_by_user = session.query(User).filter_by(user_id=int(invited_by_user_id)).first()
-                if invited_by_user:
-                    invited_by_user.balance += configs.referral_bonus
-                    try:
-                        await client.send_message(PeerUser(invited_by_user_id), message=Strings.referral_bonus(user_id, configs.referral_bonus), parse_mode="html")
-                    except Exception as e:
-                        print(e)
-
+            inviter = session.query(User).filter_by(user_id=int(user.invited_by)).first()
+            inviter.balance += configs.referral_bonus
             session.commit()
             return True
-
-
-
-# async def referral_is_ok(is_joined: bool, user_id: int, invited_by_user_id: int | None = None) -> bool:
-
-#     with Session(engine) as session:
-
-#         get_user = session.query(User).filter_by(user_id=int(user_id)).first()
-#         referral = None
-
-#         if get_user:
-#             referral = session.query(Referral).filter_by(invited_user_id=int(get_user.id)).first()
-#         else:
-#             await add_user(user_id)
-#             get_user = session.query(User).filter_by(user_id=int(user_id)).first()
-
-#         ok = False
-
-#         if referral:
-
-#             if referral.is_active:
-#                 return True
-#             elif is_joined:
-#                 ok = True
-#             else:
-#                 return False
         
-#         elif not referral:
-            
-#             if invited_by_user_id:
-
-#                 invited_by_user = session.query(User).filter_by(user_id=int(invited_by_user_id)).first()
-
-#                 if invited_by_user:
-            
-#                     referral = Referral(invited_user_id=int(get_user.id), invited_by_user_id=int(invited_by_user.id))
-#                     session.add(referral)
-#                     session.commit()
-
-#                 if is_joined:
-#                     ok = True
-
-#                 else:
-
-#                     return False
-#             else:
-
-#                 return is_joined
-        
-#         if ok:
-#             configs = session.query(Configs).first()
-#             referral.is_active = True
-#             if invited_by_user_id:
-#                 invited_by_user = session.query(User).filter_by(user_id=int(invited_by_user_id)).first()
-#                 if invited_by_user:
-#                     invited_by_user.balance += configs.referral_bonus
-#                     try:
-#                         await client.send_message(PeerUser(invited_by_user_id), message=Strings.referral_bonus(user_id, configs.referral_bonus), parse_mode="html")
-#                     except Exception as e:
-#                         print(e)
-
-#             session.commit()
-#             return True
-                
+        else:
+            return False
+               
 
 # del user from step
 def del_step(user_id: int) -> bool:
@@ -238,8 +146,6 @@ class CallBackQueryHandlers(HandlerBase):
             invited_by = data.replace(InlineButtonsData.JOINED_IN_CHANNEL, '')
             if invited_by.isnumeric():
                 invited_by_user_id = int(invited_by)
-
-        
 
         if not await add_user(event.sender_id, invited_by_user_id):
             return
