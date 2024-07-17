@@ -9,6 +9,9 @@ class BotConfig:
     SUPPORT_USERNAME = "Jarrare" # without @, example Jarrae
     REFERRAL_IMAGE_ADDRESS = r"./images/referral.png"
     DEFULT_TRUST_CHANNEL_URL = "t.me/Novinan_ir" # url form, not username
+    PAYMNET_CHANNEL = 2161236574
+    WITHDRAW_CHANNEL = 2161236574
+    WITHDRAW_CHANNEL_LOG = 2161236574
     DEFULT_ENTRY_PRIZE = 50000
     DEFULT_REFERRAL_BONUS = 20000
     TEXT_LONG = 3000

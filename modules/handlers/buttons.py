@@ -77,10 +77,17 @@ class InlineButtonsData:
     CHANGE_TRUST_CHANNEL = "CHANGE_TRUST_CHANNEL"
     CHANGE_REFERRAL_BONUS = "CHANGE_REFERRAL_BONUS"
     JOINED_IN_CHANNEL = "JOINED_IN_CHANNEL_"
-    
-
+    ACC_PAY = "ACC_PAY_"
+    REJECT_PAY = "REJECT_PAY_"
     BACK_TO_ADMIN = "BACK_TO_ADMIN"
+    ACC_WITHDRAW = "ACC_WITHDRAW_"
+    REJECT_WITHDRAW = "REJECT_WITHDRAW_"
 
+
+    acc_withdraw = lambda withdraw_code: f"{InlineButtonsData.ACC_WITHDRAW}{withdraw_code}"
+    reject_withdraw = lambda withdraw_code: f"{InlineButtonsData.REJECT_WITHDRAW}{withdraw_code}"
+    acc_pay = lambda user_id: f"{InlineButtonsData.ACC_PAY}{user_id}"
+    reject_pay = lambda user_id: f"{InlineButtonsData.REJECT_PAY}{user_id}"
     delete_channel = lambda channel_id: f"{InlineButtonsData.DELETE_CHANNEL}{channel_id}"
     joined_in_channel = lambda user_id: f"{InlineButtonsData.JOINED_IN_CHANNEL}{user_id}"
 
@@ -110,6 +117,8 @@ class InlineButtonString:
     CHANGE_TRUST_CHANNEL = "⚙️| تغییر کانال اعتماد"
     CHANGE_REFERRAL_BONUS = "⚙️| تغییر هزینه زیرمجموعه"
     JOINED_IN_CHANNEL = "تایید عضویت ✅"
+    ACC_PAY = "✅ تایید کردن"
+    REJECT_PAY = "❌ رد کردن"
 
     BACK_TO_ADMIN = "📍 | بازگشت"
 
@@ -187,6 +196,25 @@ class InlineButtons:
         BACK_TO_ADMIN
     )
 
+
+    @staticmethod
+    def acc_reject_pay(user_id: int) -> Tuple[Tuple[Button]]:
+        return (
+            (
+                Button.inline(text=InlineButtonString.ACC_PAY, data=InlineButtonsData.acc_pay(user_id)),
+                Button.inline(text=InlineButtonString.REJECT_PAY, data=InlineButtonsData.reject_pay(user_id))
+            ),
+        )
+
+
+    @staticmethod
+    def acc_reject_withdraw(withdraw_code) -> Tuple[Tuple[Button]]:
+        return (
+            (
+                Button.inline(text=InlineButtonString.ACC_PAY, data=InlineButtonsData.acc_withdraw(withdraw_code)),
+                Button.inline(text=InlineButtonString.REJECT_PAY, data=InlineButtonsData.reject_withdraw(withdraw_code))
+            ),
+        )
 
 
     @staticmethod

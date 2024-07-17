@@ -1,13 +1,13 @@
 from pydantic import BaseModel
 from enum import unique, IntEnum
+from typing import Any
 
 
-class BasePermission(BaseModel):
+class Permission(BaseModel):
     PART: int
-
-
-class GetUserId(BasePermission):
-    USER_ID: int
+    USER_ID: int | None = None
+    EVENT: Any | None = None
+    WITHDRAW_CODE: str | None = None
 
 
 @unique
@@ -30,6 +30,10 @@ class Step(IntEnum):
     CHANGE_REFERRAL_BONUS = 15
     GET_MESSAGE = 16
     GET_PAY = 17
+    GET_PAY_AMOUNT = 18
+    GET_WITHDRAW_AMOUNT = 19
+    GET_WALLET = 20
+    GET_TXID_WITHDRAW = 21
 
 
 step_limit = dict()

@@ -33,8 +33,23 @@ class Strings:
     SENDING = "📌 درحال ارسال . . ."
     CHANNEL_ALREADY_EXIST = "⚠ این کانال وجود دارد لطفا کانال دیگری را ارسال کنید"
     JOIN_TO_CHANNELS = "⚠ برای فعالیت در ربات باید عضو کانال های زیر بشوید"
-    GET_PAY = "💰 لطفا TXID تراکنش یا اسکرین شات ارسال را ارسال کنید و منتظر تایید باشید"
+    GET_PAY = f"💰 لطفا TXID تراکنش یا اسکرین شات ارسال را ارسال کنید و منتظر تایید باشید\n\n{CANCEL}"
     WAIT_FOR_CHECK = "🔸 لطفا منتظر بمانید تا بررسی شود"
+    PAY_GETED = "📌 مدارک ارسالی شما دریافت شد منتظر پاسخ باشید"
+    PAY_NOT_GETED = "❌ مدرک دریافتی برای ادمین ارسال نشد لطفا از طریق پشتیبانی اقدام فرمایید"
+    REJECTED = "❌ رد شد"
+    PAY_REJECTED = "❌ درخواست شما توسط ادمین رد شد"
+    ACCPTED = "✅ قبول شد"
+    PAY_ACCEPTED = "✅ درخواست شما توسط ادمین قبول شد"
+    GET_PAY_AMOUNT = f"📍 لطفا مقداری رو که میخواید کاربر رو شارژ کنید وارد کنید\n\n{CANCEL}"
+    CHECK_PV = "پی ویو چک کن و مقدار رو وارد کنید عزیزمممم ❤"
+    NEED_REFERRAL = "❌ برای برداشت نیاز به 10 زیرمجموعه دارید"
+    ENTER_AMOUNT = f"📍 مقدار مبلغ را وارد کنید\n\n{CANCEL}"
+    BAD_AMOUNT = "🔸 مقدار ارسالی اشتباه است لطفا دقت کنید از موجودی خود بالاتر نباشد"
+    ENTER_WALLET = f"📜 لطفا ایدی ولت ترون خود را ارسال کنید\n\n{CANCEL}"
+    REQUEST_GETED = "✅ درخواست شما ارسال شد لطفا منتظر بمانید"
+    REQUEST_NOT_GETED = "❌ درخواست شما برای ادمین ارسال نشد لطفا این مشکل را به پشتیبانی گزارش دهید"
+    ENTER_TXID = f"💰 لطفا txid را وارد کنید : \n\n{CANCEL}"
 
 
     @staticmethod
@@ -100,3 +115,19 @@ class Strings:
         return (
             f"💰 کاربر عزیز شما زیر مجموعه جدید گرفتید به ایدی <code>{invited_user_id}</code> و مقدار {amount:,} به شما داده شد"
         )
+    
+    @staticmethod
+    def deposit_request(user_id: int) -> str:
+        return f"📍 کاربر با ایدی عددی {user_id} درخواست افزایش موجودی داده است\n{Strings.SELECT}"
+    
+    @staticmethod
+    def withdraw_request(user_id: int, amount: int, wallet: str, txid: str | None = None) -> str:
+        text  = (
+            f"🔢 شناسه عددی کاربر : {user_id}\n"
+            f"💳 مقدار : {amount:,}\n"
+            f"📜 کیف پول : <code>{wallet}</code>\n"  
+        )
+        text += f"📩 شناسه پرداخت : {txid}" if txid else ""
+        return text
+    
+

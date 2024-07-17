@@ -1,6 +1,7 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Session, backref
-from sqlalchemy import String, ForeignKey, create_engine, Integer, Text
+from sqlalchemy import String, ForeignKey, create_engine, Integer, Text, Uuid
 from typing import List
+from uuid import uuid4
 from config import BotConfig
 
 
@@ -17,6 +18,17 @@ class User(Base):
     referral_active: Mapped[bool] = mapped_column(nullable=True, default=None)
     invited_by: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=True, default=None)
     referrals: Mapped[List["User"]] = relationship('User', remote_side='User.id', backref=backref('user_referrals'))
+    withdraws: Mapped[List["Withdraw"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+
+class Withdraw(Base):
+    __tablename__ = "withdraws"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    user: Mapped["User"] = relationship(back_populates="withdraws")
+    amount: Mapped[int]
+    wallet: Mapped[str] = mapped_column(String(300))
+    Withdraw_code: Mapped[Uuid] = mapped_column(default=uuid4())
+
 
 class Channel(Base):
     __tablename__ = "channels"
@@ -38,7 +50,6 @@ class Configs(Base):
     rules_text: Mapped[str] = mapped_column(Text(BotConfig.TEXT_LONG), default=BotConfig.DEFULT_RULES_TEXT)
     entry_prize: Mapped[int] = mapped_column(Integer, default=BotConfig.DEFULT_ENTRY_PRIZE)
     referral_bonus: Mapped[int] = mapped_column(Integer, default=BotConfig.DEFULT_REFERRAL_BONUS)
-
 
 
 engine = create_engine("sqlite:///database.db", echo=False)

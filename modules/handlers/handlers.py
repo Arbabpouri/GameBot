@@ -11,9 +11,9 @@ from asyncio import sleep
 
 from config import Strings, BotConfig
 from .buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
-from ..database import User, Channel, DicePlan, Session, engine, Configs, and_
+from ..database import User, Channel, DicePlan, Session, engine, Configs, and_, Withdraw
 from .app import client
-from .step import Step, step_limit, BasePermission, GetUserId
+from .step import Step, step_limit, Permission
 
 
 async def check_join(user_id: int, invited_by_user_id: int | None = None) -> bool:
@@ -157,20 +157,19 @@ class CallBackQueryHandlers(HandlerBase):
             invited_by = data.replace(InlineButtonsData.JOINED_IN_CHANNEL, '')
             if invited_by.isnumeric():
                 invited_by_user_id = int(invited_by)
+                data = InlineButtonsData.JOINED_IN_CHANNEL
 
         if not await add_user(event.sender_id, invited_by_user_id):
             return
         
-        await event.answer(Strings.UPDATED)
-
         match (data):
-            case 0:
-                pass
+            case InlineButtonsData.JOINED_IN_CHANNEL:
+                await event.edit(Strings.START_MENU, buttons=TextButtons.START_MENU)
 
 
     @staticmethod
     async def admin(event: CallbackQuery.Event) -> None:
-        data = event.data.decode()
+        data = str(event.data.decode())
 
         match(data):
 
@@ -199,12 +198,12 @@ class CallBackQueryHandlers(HandlerBase):
                 await event.edit(Strings.SELECT, buttons=InlineButtons.SEND_PANEL)
 
             case InlineButtonsData.SEND_TO_USER:
-                step = BasePermission(PART=Step.SEND_TO_USER)
+                step = Permission(PART=Step.SEND_TO_USER)
                 step_limit[int(event.sender_id)] = step
                 await event.reply(Strings.ENTER_USER_ID)
 
             case InlineButtonsData.SEND_TO_USERS:
-                step = BasePermission(PART=Step.SEND_TO_USERS)
+                step = Permission(PART=Step.SEND_TO_USERS)
                 step_limit[int(event.sender_id)] = step
                 await event.reply(Strings.ENTER_MESSAGE)
 
@@ -212,7 +211,7 @@ class CallBackQueryHandlers(HandlerBase):
                 await event.edit(Strings.SELECT, buttons=InlineButtons.CONFIGS_PANEL)
 
             case InlineButtonsData.ADD_ADMIN | InlineButtonsData.DELETE_ADMIN:
-                step = BasePermission(PART=Step.ADD_ADMIN if data == InlineButtonsData.ADD_ADMIN else Step.DELETE_ADMIN)
+                step = Permission(PART=Step.ADD_ADMIN if data == InlineButtonsData.ADD_ADMIN else Step.DELETE_ADMIN)
                 step_limit[int(event.sender_id)] = step
                 await event.edit(Strings.ENTER_USER_ID)
 
@@ -222,7 +221,7 @@ class CallBackQueryHandlers(HandlerBase):
                 await event.edit(Strings.show_admins(admins), buttons=InlineButtons.ADMIN_SETTING, parse_mode='html')
 
             case InlineButtonsData.ADD_CHANNEL:
-                step = BasePermission(PART=Step.ADD_CHANNEL)
+                step = Permission(PART=Step.ADD_CHANNEL)
                 step_limit[int(event.sender_id)] = step
                 await event.edit(Strings.ADD_CHANNEL)
 
@@ -238,7 +237,7 @@ class CallBackQueryHandlers(HandlerBase):
                         await event.edit(Strings.DELETED, buttons=InlineButtons.channels_panel(channels))
 
             case InlineButtonsData.BAN_USER | InlineButtonsData.UNBAN_USER:
-                step = BasePermission(PART=Step.BAN_USER if data == InlineButtonsData.BAN_USER else Step.UNBAN_USER)
+                step = Permission(PART=Step.BAN_USER if data == InlineButtonsData.BAN_USER else Step.UNBAN_USER)
                 step_limit[int(event.sender_id)] = step
                 await event.edit(Strings.ENTER_USER_ID)
 
@@ -246,30 +245,98 @@ class CallBackQueryHandlers(HandlerBase):
                 await event.answer(Strings.NEW_UPDATE)
 
             case InlineButtonsData.CHANGE_ENTERY_PRIZE:
-                step = BasePermission(PART=Step.CHANGE_ENTERY_PRIZE)
+                step = Permission(PART=Step.CHANGE_ENTERY_PRIZE)
                 step_limit[int(event.sender_id)] = step
                 await event.edit(Strings.ENTER_VALUE)
 
             case InlineButtonsData.CHANGE_REFERRAL_BONUS:
-                step = BasePermission(PART=Step.CHANGE_REFERRAL_BONUS)
+                step = Permission(PART=Step.CHANGE_REFERRAL_BONUS)
                 step_limit[int(event.sender_id)] = step
                 await event.edit(Strings.ENTER_VALUE)
 
             case InlineButtonsData.CHANGE_HELP_TEXT:
-                step = BasePermission(PART=Step.CHANGE_HELP_TEXT)
+                step = Permission(PART=Step.CHANGE_HELP_TEXT)
                 step_limit[int(event.sender_id)] = step
                 await event.edit(Strings.ENTER_TEXT)
 
             case InlineButtonsData.CHANGE_RULES_TEXT:
-                step = BasePermission(PART=Step.CHANGE_RULES_TEXT)
+                step = Permission(PART=Step.CHANGE_RULES_TEXT)
                 step_limit[int(event.sender_id)] = step
                 await event.edit(Strings.ENTER_TEXT)
 
             case InlineButtonsData.CHANGE_TRUST_CHANNEL:
-                step = BasePermission(PART=Step.CHANGE_TRUST_CHANNEL)
+                step = Permission(PART=Step.CHANGE_TRUST_CHANNEL)
                 step_limit[int(event.sender_id)] = step
                 await event.edit(Strings.ENTER_URL)
 
+            case data if (data.startswith(InlineButtonsData.ACC_PAY)):
+                user_id = data.replace(InlineButtonsData.ACC_PAY, '')
+
+                try:
+                    await client.send_message(event.sender_id, Strings.GET_PAY_AMOUNT)
+                    await event.answer(Strings.CHECK_PV, alert=True)
+                    step = Permission(PART=Step.GET_PAY_AMOUNT, USER_ID=int(user_id), EVENT=event)
+                    step_limit[int(event.sender_id)] = step
+                except Exception as e:
+                    print(e)
+                    await event.answer(Strings.PLEASE_START_BOT)
+
+            case data if (data.startswith(InlineButtonsData.REJECT_PAY)):
+                withdraw_code = data.replace(InlineButtonsData.REJECT_PAY, '')
+
+                with Session(engine) as session:
+
+                    withdraw_req = session.query(Withdraw).filter_by(withdraw_code=withdraw_code).first()
+
+                    if not withdraw_code:
+                        await event.delete()
+                        return
+
+                    await event.edit(Strings.REJECTED)
+                    try:
+                        await client.send_message(PeerUser(int(withdraw_req.user.user_id)), Strings.PAY_REJECTED)
+                        session.delete(withdraw_req)
+                        session.commit()
+                    except Exception as e:
+                        print(e)
+
+            case data if (data.startswith(InlineButtonsData.ACC_WITHDRAW)):
+                withdraw_code = data.replace(InlineButtonsData.ACC_WITHDRAW, '').split('_')
+                with Session(engine) as session:
+                    withdraw_req = session.query(Withdraw).filter_by(withdraw_code=withdraw_code).first()
+
+                    if not withdraw_code:
+                        await event.delete()
+                        return
+
+                    try:
+                        await client.send_message(event.sender_id, Strings.ENTER_TXID)
+                        await event.answer(Strings.CHECK_PV, alert=True)
+                        step = Permission(
+                            PART=Step.GET_TXID_WITHDRAW, 
+                            WITHDRAW_CODE=withdraw_req.Withdraw_code,
+                            EVENT=event
+                        )
+                        step_limit[int(event.sender_id)] = step
+                    except Exception as e:
+                        print(e)
+                        await event.answer(Strings.PLEASE_START_BOT)
+
+            case data if (data.startswith(InlineButtonsData.REJECT_WITHDRAW)):
+                user_id, amount = data.replace(InlineButtonsData.REJECT_WITHDRAW, '').split('_')
+
+                await event.edit(Strings.REJECTED)
+
+                with Session(engine) as session:
+                    user = session.query(User).filter_by(user_id=int(user_id)).first()
+                    user.balance += int(amount)
+                    session.commit()
+
+                try:
+                    await client.send_message(PeerUser(int(user_id)), Strings.PAY_REJECTED)
+                except Exception as e:
+                    print(e)
+                
 
 class NewMessageHandlers(HandlerBase):
 
@@ -295,10 +362,6 @@ class NewMessageHandlers(HandlerBase):
                 del_step(event.sender_id)
                 await client.send_message(event.chat_id, Strings.START_MENU, buttons=TextButtons.START_MENU)
 
-            case "/cancel":
-                if del_step(event.sender_id):
-                    await event.reply(Strings.CANCELED, buttons=TextButtons.START_MENU)
-
             case TextButtonsString.GAME_PANEL:
                 await client.send_message(entity=event.chat_id, message=Strings.SELECT)
 
@@ -321,13 +384,22 @@ class NewMessageHandlers(HandlerBase):
                     await client.send_message(entity=event.chat_id, message=Strings.my_account(user), buttons=TextButtons.START_MENU, parse_mode='html')
 
             case TextButtonsString.WITHDRAW:
-                pass
+
+                with Session(engine) as session:
+                    user = session.query(User).filter_by(user_id=int(event.sender_id)).first()
+                    if len(user.user_referrals) < 0:
+                        await event.reply(Strings.NEED_REFERRAL)
+                        return
+                    
+                    step = Permission(PART=Step.GET_WITHDRAW_AMOUNT)
+                    step_limit[int(event.sender_id)] = step
+                    await event.reply(Strings.ENTER_AMOUNT)
 
             case TextButtonsString.DEPOSIT_PANEL:
                 await client.send_message(entity=event.chat_id, message=Strings.SELECT, buttons=TextButtons.DEPOSIT_PLAN)
 
             case TextButtonsString.TRON:
-                step = BasePermission(PART=Step.GET_PAY)
+                step = Permission(PART=Step.GET_PAY)
                 step_limit[int(event.sender_id)] = step
                 await client.send_message(entity=event.chat_id, message=Strings.GET_PAY)
 
@@ -352,6 +424,12 @@ class NewMessageHandlers(HandlerBase):
                 await client.send_message(entity=event.chat_id, message=Strings.ADMIN_PANEL, buttons=InlineButtons.ADMIN_PANEL)
 
 
+    @staticmethod
+    async def cancel(event: Message) -> None:
+        if str(event.message.message) == "/cancel" and del_step(event.sender_id):    
+            await event.reply(Strings.CANCELED, buttons=TextButtons.START_MENU)
+
+
 class NewMessageGetInformationsHandlers(HandlerBase):
 
     @staticmethod
@@ -365,8 +443,71 @@ class NewMessageGetInformationsHandlers(HandlerBase):
         match (info.PART):
 
             case Step.GET_PAY:
-                # await client.send_message()
-                pass
+                try:
+
+                    send = await client.send_message(PeerChannel(BotConfig.PAYMNET_CHANNEL), event.message)
+                    await client.send_message(
+                        PeerChannel(BotConfig.PAYMNET_CHANNEL), 
+                        Strings.deposit_request(event.sender_id), 
+                        buttons=InlineButtons.acc_reject_pay(event.sender_id),
+                        reply_to=send
+                    )
+                    message = Strings.PAY_GETED
+                except Exception as e:
+                    print(e)
+                    message = Strings.PAY_NOT_GETED
+
+                await client.send_message(event.chat_id, message, buttons=TextButtons.START_MENU)
+                del_step(event.sender_id)
+
+            case Step.GET_WITHDRAW_AMOUNT:
+                amount = str(event.message.message)
+
+                if not amount.isnumeric():
+                    await event.reply(Strings.ENTER_NUMBER)
+                    return
+
+                with Session(engine) as session:
+                    user = session.query(User).filter_by(user_id=int(event.sender_id)).first()
+                
+                    if int(amount) > user.balance:
+                        await event.reply(Strings.BAD_AMOUNT)
+                        return
+                    
+                    user.balance -= int(amount)
+                    session.commit()
+            
+                step = Permission(PART=Step.GET_WALLET, AMOUNT=int(amount))
+                step_limit[int(event.sender_id)] = step
+
+                await event.reply(Strings.ENTER_WALLET)
+
+            case Step.GET_WALLET:
+
+                wallet = str(event.message.message)
+
+                if not wallet:
+                    await event.reply(Strings.ENTER_WALLET)
+                    return
+                
+                with Session(engine) as session:
+                    user = session.query(User).filter_by(user_id=int(event.sender_id))
+                    obj = Withdraw(user_id=user.id, amount=int(info.AMOUNT), wallet=wallet)
+
+                try:
+                    await client.send_message(
+                        entity=PeerChannel(BotConfig.WITHDRAW_CHANNEL), 
+                        message=Strings.withdraw_request(user_id=event.sender_id, amount=info.AMOUNT, wallet=wallet),
+                        buttons=InlineButtons.acc_reject_withdraw(uuid=obj.Withdraw_code),
+                        parse_mode="html"
+                    )
+                    message = Strings.REQUEST_GETED
+                except Exception as e:
+                    print(e)
+                    message = Strings.REQUEST_NOT_GETED
+
+                del_step(event.sender_id)
+                await event.reply(message, buttons=TextButtons.START_MENU)
 
 
     @staticmethod
@@ -481,7 +622,7 @@ class NewMessageGetInformationsHandlers(HandlerBase):
                     with Session(engine) as session:
                         user = session.query(User).filter_by(user_id=int(user_id)).first()
                     if user:
-                        step = GetUserId(PART=Step.GET_MESSAGE, USER_ID=int(user_id))
+                        step = Permission(PART=Step.GET_MESSAGE, USER_ID=int(user_id))
                         step_limit[int(event.sender_id)] = step
                         await event.reply(Strings.ENTER_MESSAGE)
                     else:
@@ -571,3 +712,62 @@ class NewMessageGetInformationsHandlers(HandlerBase):
                 else:
                     await event.reply(Strings.ENTER_URL)
                     
+            case Step.GET_PAY_AMOUNT:
+
+                amonut = str(event.message.message)
+
+                if not amonut.isnumeric():
+                    await event.reply(Strings.ENTER_NUMBER)
+                    return
+
+                with Session(engine) as session:
+                    user = session.query(User).filter_by(user_id=int(info.USER_ID)).first()
+
+                    if not user:
+                        await event.reply(Strings.USER_NOT_EXIST)
+                        await info.EVENT.delete()
+                        del_step(event.sender_id)
+                        return
+
+                    user.balance += int(amonut)
+                    session.commit()
+
+                try:
+                    await client.send_message(entity=PeerUser(info.USER_ID), message=Strings.PAY_ACCEPTED)
+                    await event.reply(Strings.ACCPTED)
+                    await info.EVENT.edit(Strings.ACCPTED)
+                except Exception as e:
+                    print(e)
+
+                del_step(event.sender_id)
+
+            case Step.GET_TXID_WITHDRAW:
+                
+                if not event.message.message:
+                    await event.reply(Strings.ENTER_TXID)
+                    return
+                
+                try:
+
+                    with Session(engine) as session:
+                        withdraw = session.query(Withdraw).filter_by().first()
+
+                        if not withdraw:
+                            await event.reply(Strings.ERROR)
+                            await info.EVENT.delete()
+                            return
+                            
+                        await client.send_message(
+                            entity=PeerChannel(BotConfig.WITHDRAW_CHANNEL_LOG),
+                            message=Strings.withdraw_request(info.USER_ID, info.AMOUNT, info.WALLET, event.message.message),
+                            parse_mode="html"
+                        )
+                        await info.EVENT.edit(Strings.ACCPTED)
+                        session.delete(withdraw)
+                        session.commit()
+
+                except Exception as e:
+                    await event.reply(Strings.BOT_NOT_ADMIN)
+                    print(e)
+
+                del_step(event.sender_id)
