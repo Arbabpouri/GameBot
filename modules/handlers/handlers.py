@@ -73,10 +73,17 @@ async def add_user(user_id: int, invited_by_user_id: int | None = None) -> None:
             user = User(user_id=int(user_id), balance=configs.entry_prize)
             
             if invited_by_user_id and str(invited_by_user_id).isnumeric():
-                inviter_user = session.query(User).filter_by(user_id=int(user_id)).first()
+                inviter_user = session.query(User).filter_by(user_id=int(invited_by_user_id)).first()
                 if inviter_user:
                     user.invited_by = inviter_user.id
                     user.referral_active = False
+                    if is_joined:
+                        user.referral_active = True
+                        inviter_user.balance += configs.referral_bonus
+                        try:
+                            await client.send_message(PeerUser(inviter.user_id), Strings.referral_bonus(user.user_id, configs.referral_bonus))
+                        except Exception as e:
+                            print(e)
 
             session.add(user)
             session.commit()
@@ -85,13 +92,17 @@ async def add_user(user_id: int, invited_by_user_id: int | None = None) -> None:
         elif user and user.referral_active == False and user.invited_by and is_joined:
             user.referral_active = True
             configs = session.query(Configs).first()
-            inviter = session.query(User).filter_by(user_id=int(user.invited_by)).first()
+            inviter = session.query(User).filter_by(id=int(user.invited_by)).first()
             inviter.balance += configs.referral_bonus
+            try:
+                await client.send_message(PeerUser(inviter.user_id), Strings.referral_bonus(user.user_id, configs.referral_bonus))
+            except Exception as e:
+                print(e)
             session.commit()
             return True
         
         else:
-            return False
+            return is_joined
                
 
 # del user from step
@@ -316,7 +327,9 @@ class NewMessageHandlers(HandlerBase):
                 await client.send_message(entity=event.chat_id, message=Strings.SELECT, buttons=TextButtons.DEPOSIT_PLAN)
 
             case TextButtonsString.TRON:
-                pass
+                step = BasePermission(PART=Step.GET_PAY)
+                step_limit[int(event.sender_id)] = step
+                await client.send_message(entity=event.chat_id, message=Strings.GET_PAY)
 
             case TextButtonsString.REFERRAL:
                 with Session(engine) as session:
@@ -343,12 +356,16 @@ class NewMessageGetInformationsHandlers(HandlerBase):
 
     @staticmethod
     async def user(event: Message) -> None:
+        
         info = step_limit.get(int(event.sender_id))
+
         if not info:
             return
         
         match (info.PART):
-            case 0:
+
+            case Step.GET_PAY:
+                # await client.send_message()
                 pass
 
 

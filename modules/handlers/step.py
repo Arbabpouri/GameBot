@@ -29,6 +29,7 @@ class Step(IntEnum):
     CHANGE_TRUST_CHANNEL = 14
     CHANGE_REFERRAL_BONUS = 15
     GET_MESSAGE = 16
+    GET_PAY = 17
 
 
 step_limit = dict()
