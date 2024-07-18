@@ -130,4 +130,18 @@ class Strings:
         text += f"📩 شناسه پرداخت : {txid}" if txid else ""
         return text
     
+    @staticmethod
+    def dice_info(name: str, coefficient: int, amount: int) -> str:
+        return (
+            "✅ ثبت کردن نهایی\n"
+            f"💢 شرط : {name}"
+            f"💰 مبلغ : {amount}\n"
+            f"⚠ ضریب : {coefficient}"
+        )
 
+    @staticmethod
+    def dice_win(win: bool, amount: int) -> str:
+        text = "💰🎇 شرط رو بردی\n" if win else "❌💔 شرط رو باختی\n"
+        text += f"🎲💳 مقدار {amount} برای شما واریز شد تبریک میگم" if win else f"🎲 مقدار {amount} از شما کسر گردید"
+        return text
+    

@@ -1,7 +1,7 @@
 from telethon import Button
 from typing import List, Tuple, Iterable
 from config import BotConfig
-from ..database import Session, Configs, engine, Channel
+from ..database import Session, Configs, engine, Channel, DicePlan
 
 # region TextButton
 
@@ -16,6 +16,7 @@ class TextButtonsString:
     TRON = "🪙|ترون|🪙"
     REFERRAL = "👥|زیر مجموعه گیری|👥"
     BACK_TO_START = "🔙|بازگشت به منو|🔙"
+    DICE = "🎲|بازی تاس|🎲"
 
 # Button.text(text=TextButtonsString, resize=True, single_use=True)
 
@@ -44,6 +45,15 @@ class TextButtons:
         (
             Button.text(text=TextButtonsString.TRON, resize=True, single_use=True),
             Button.text(text=TextButtonsString.REFERRAL, resize=True, single_use=True)
+        ),
+        (
+            Button.text(text=TextButtonsString.BACK_TO_START, resize=True, single_use=True),
+        ),
+    )
+
+    GAMES = (
+        (
+            Button.text(text=TextButtonsString.DICE, resize=True, single_use=True),
         ),
         (
             Button.text(text=TextButtonsString.BACK_TO_START, resize=True, single_use=True),
@@ -82,16 +92,19 @@ class InlineButtonsData:
     BACK_TO_ADMIN = "BACK_TO_ADMIN"
     ACC_WITHDRAW = "ACC_WITHDRAW_"
     REJECT_WITHDRAW = "REJECT_WITHDRAW_"
-
-
+    DICE_PLAN = "DICE_PLAN_"
+    ACC_DICE = "ACC_DICE_"
+    REJECT_DICE = "REJECT_DICE"
+    
+    acc_dice = lambda id, amount: f"{InlineButtonsData.ACC_DICE}{id}_{amount}"
+    dice_plan = lambda id, amount: f"{InlineButtonsData.DICE_PLAN}{id}_{amount}"
     acc_withdraw = lambda withdraw_code: f"{InlineButtonsData.ACC_WITHDRAW}{withdraw_code}"
     reject_withdraw = lambda withdraw_code: f"{InlineButtonsData.REJECT_WITHDRAW}{withdraw_code}"
     acc_pay = lambda user_id: f"{InlineButtonsData.ACC_PAY}{user_id}"
     reject_pay = lambda user_id: f"{InlineButtonsData.REJECT_PAY}{user_id}"
     delete_channel = lambda channel_id: f"{InlineButtonsData.DELETE_CHANNEL}{channel_id}"
     joined_in_channel = lambda user_id: f"{InlineButtonsData.JOINED_IN_CHANNEL}{user_id}"
-
-
+    
 
 
 class InlineButtonString:
@@ -244,6 +257,29 @@ class InlineButtons:
     def check_joined(user_id: int | None = None) -> Tuple[Button]:
         return Button.inline(text=InlineButtonString.JOINED_IN_CHANNEL, data=InlineButtonsData.joined_in_channel(user_id))
         
+
+    @staticmethod
+    def dice_plans(plans: Iterable[DicePlan], amount: int) -> List[Tuple[Button]]:
+
+        buttons = []
+        for plan in plans:
+            buttons.append(
+                (
+                    Button.inline(text=plan.title, data=InlineButtonsData.dice_plan(plan.id, amount)),
+                )
+            )
+
+        return buttons
+
+
+    @staticmethod
+    def acc_reject_dice(dice_id: int, amount: int) -> Tuple[Button]:
+        return (
+            (
+                Button.inline(text=InlineButtonString.ACC_PAY, data=InlineButtonsData.acc_dice(dice_id, amount)),
+                Button.inline(text=InlineButtonString.REJECT_PAY, data=InlineButtonsData.REJECT_DICE)
+            )
+        )
 
 # endregion
 

@@ -1,5 +1,5 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Session, backref
-from sqlalchemy import String, ForeignKey, create_engine, Integer, Text, Uuid
+from sqlalchemy import String, ForeignKey, create_engine, Integer, Text, Uuid, UUID
 from typing import List
 from uuid import uuid4
 from config import BotConfig
@@ -27,7 +27,8 @@ class Withdraw(Base):
     user: Mapped["User"] = relationship(back_populates="withdraws")
     amount: Mapped[int]
     wallet: Mapped[str] = mapped_column(String(300))
-    Withdraw_code: Mapped[Uuid] = mapped_column(default=uuid4())
+    withdraw_code: Mapped[str] = mapped_column(default=str(uuid4()))
+    is_check: Mapped[bool] = mapped_column(default=False)
 
 
 class Channel(Base):
@@ -39,8 +40,10 @@ class Channel(Base):
 
 class DicePlan(Base):
     __tablename__ = "dice_plans"
-    title: Mapped[str] = mapped_column(String(300))
+    title: Mapped[str] = mapped_column(String(300), unique=True)
     coefficient: Mapped[int]
+    dice_number: Mapped[int]  
+    # 1 ta 6 adad hast , adad 7 yani zoj va ada 8 yani fard
 
 
 class Configs(Base):
@@ -66,9 +69,17 @@ def defult_data() -> None:
         for admin in BotConfig.DEFULT_ADMINS_USER_ID:
             session.add(User(user_id=admin, is_admin=True))
 
-        plan_1 = DicePlan(title="تاس زوج - ضریب 2", coefficient=2)
-        plan_2 = DicePlan(title="تاس فرد - ضریب 2", coefficient=2)
         configs = Configs()
 
-        session.add_all([plan_1, plan_2, configs])
+        for i in range(1, 7):
+            plan = DicePlan(
+                title=f"🎲 عدد {i} بیاد و ضریب 6",
+                coefficient=6,
+                dice_number=i
+            )
+            session.add(plan)
+        
+        even_dice_plan = DicePlan(title=f"🎲 عدد زوج بیاد و ضریب 2", coefficient=2, dice_number=7)
+        odd_dice_plan = DicePlan(title=f"🎲 عدد فرد بیاد و ضریب 2", coefficient=2, dice_number=8)
+        session.add_all([even_dice_plan, odd_dice_plan, configs, ])
         session.commit()
