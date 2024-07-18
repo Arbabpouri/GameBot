@@ -4,16 +4,16 @@ class BotConfig:
     API_HASH = "your_api_hash_here"
     BOT_TOKEN = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
     BOT_USERNAME = "NovinanGameBot"  # Without @, example NovinGostardeBot
-    DEFULT_ADMINS_USER_ID = {2056493966, }
+    DEFULT_ADMINS_USER_ID = {2056493966, 2052014500}
     CREATOR_USER_ID = 2056493966
     SUPPORT_USERNAME = "Jarrare" # without @, example Jarrae
     REFERRAL_IMAGE_ADDRESS = r"./images/referral.png"
     DEFULT_TRUST_CHANNEL_URL = "t.me/Novinan_ir" # url form, not username
     PAYMNET_CHANNEL = 2161236574
-    WITHDRAW_CHANNEL = 2161236574
-    WITHDRAW_CHANNEL_LOG = 2161236574
-    DEFULT_ENTRY_PRIZE = 50000
-    DEFULT_REFERRAL_BONUS = 20000
+    WITHDRAW_CHANNEL = 2161520033
+    WITHDRAW_CHANNEL_LOG = 2154496275
+    DEFULT_ENTRY_PRIZE = 5000
+    DEFULT_REFERRAL_BONUS = 1000
     TEXT_LONG = 3000
     DEFULT_RULES_TEXT = (
         "1. هر کاربر میتواند تنها با یک اکانت در ربات فعالیت کند. درصورتی که مشاهده شود کاربری با جندین اکانت درحال فعالیت در ربات است موجب مسدود شدن تمامی اکانت های او میشود.\n\n"
