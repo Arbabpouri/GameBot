@@ -487,7 +487,7 @@ class NewMessageHandlers(HandlerBase):
                 case TextButtonsString.TRON:
                     step = Permission(PART=Step.GET_PAY)
                     step_limit[int(event.sender_id)] = step
-                    await client.send_message(entity=event.chat_id, message=Strings.GET_PAY)
+                    await client.send_message(entity=event.chat_id, message=Strings.send_crypto(BotConfig.WALLET))
 
                 case TextButtonsString.REFERRAL:
                     with Session(engine) as session:

@@ -145,3 +145,11 @@ class Strings:
         text += f"🎲💳 مقدار {amount} برای شما واریز شد تبریک میگم" if win else f"🎲 مقدار {amount} از شما کسر گردید"
         return text
     
+    @staticmethod
+    def send_crypto(wallet: str) -> str:
+        return (
+            "لطفا ابتدا مقدار مورد نیاز خود را به ادرس ولت زیر وارد کنید ✅\n"
+            f"<code>{wallet}</code>\n"
+            f"سپس {Strings.GET_PAY}"
+        )
+    

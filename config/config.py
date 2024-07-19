@@ -1,17 +1,20 @@
+# coded with Love by t.me/Jarrare
+
 class BotConfig:
     SESSION_NAME = "bot"
     API_ID = 12345678
     API_HASH = "your_api_hash_here"
     BOT_TOKEN = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
-    BOT_USERNAME = "NovinanGameBot"  # Without @, example NovinGostardeBot
-    DEFULT_ADMINS_USER_ID = {2056493966, 2052014500}
-    CREATOR_USER_ID = 2056493966
+    BOT_USERNAME = "Folabetbot"  # Without @, example Folabetbot
+    DEFULT_ADMINS_USER_ID = {2056493966, 2052014500, 7230162030}
+    CREATOR_USER_ID = 7230162030
     SUPPORT_USERNAME = "Jarrare" # without @, example Jarrae
     REFERRAL_IMAGE_ADDRESS = r"./images/referral.png"
     DEFULT_TRUST_CHANNEL_URL = "t.me/Novinan_ir" # url form, not username
-    PAYMNET_CHANNEL = 2161236574
-    WITHDRAW_CHANNEL = 2161520033
-    WITHDRAW_CHANNEL_LOG = 2154496275
+    PAYMNET_CHANNEL = 2200350413
+    WITHDRAW_CHANNEL = 2171828675
+    WITHDRAW_CHANNEL_LOG = 2193416211
+    WALLET = "TUSgn4BMt5MsdFueKHoHwgjXZHgZjMHSJi"
     DEFULT_ENTRY_PRIZE = 5000
     DEFULT_REFERRAL_BONUS = 1000
     TEXT_LONG = 3000
