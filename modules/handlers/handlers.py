@@ -102,7 +102,7 @@ async def add_user(user_id: int, invited_by_user_id: int | None = None) -> None:
             inviter = session.query(User).filter_by(id=int(user.invited_by)).first()
             inviter.balance += configs.referral_bonus
             try:
-                await client.send_message(PeerUser(inviter.user_id), Strings.referral_bonus(user.user_id, configs.referral_bonus))
+                await client.send_message(PeerUser(inviter.user_id), Strings.referral_bonus(user.user_id, configs.referral_bonus), parse_mode="html")
             except Exception as e:
                 print(e)
             session.commit()
