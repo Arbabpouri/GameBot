@@ -1,6 +1,7 @@
 from sys import argv
 from telethon.events import NewMessage, CallbackQuery
 from modules import NewMessageHandlers, CallBackQueryHandlers, client, NewMessageGetInformationsHandlers
+from sqlalchemy import exc
 from modules.handlers.rules import *
 from modules.database import defult_data, create_table
 
@@ -37,7 +38,9 @@ if __name__ == '__main__':
             )
 
     else:
-
-        main()
+        try:
+            main()
+        except exc.TimeoutError:
+            exit(1)
         # run bot
 

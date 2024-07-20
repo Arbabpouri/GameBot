@@ -1,5 +1,5 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Session, backref
-from sqlalchemy import String, ForeignKey, create_engine, Integer, Text, Uuid, UUID
+from sqlalchemy import String, ForeignKey, create_engine, Integer, Text
 from typing import List
 from uuid import uuid4
 from config import BotConfig
@@ -55,7 +55,7 @@ class Configs(Base):
     referral_bonus: Mapped[int] = mapped_column(Integer, default=BotConfig.DEFULT_REFERRAL_BONUS)
 
 
-engine = create_engine("sqlite:///database.db", echo=False)
+engine = create_engine("sqlite:///database.db", echo=False, pool_size=60, max_overflow=35, pool_timeout=120.0)
 
 
 def create_table() -> None:
