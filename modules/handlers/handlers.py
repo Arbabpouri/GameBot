@@ -10,13 +10,17 @@ from abc import ABC, abstractmethod
 from re import match
 from typing import Iterable, Any
 from asyncio import sleep
-from sqlalchemy import UUID
+import logging
 
 from config import Strings, BotConfig
 from .buttons import InlineButtonsData, InlineButtons, TextButtons, TextButtonsString, UrlButtons
 from ..database import User, Channel, DicePlan, Session, engine, Configs, and_, Withdraw
 from .app import client
 from .step import Step, step_limit, Permission
+
+
+logging.basicConfig(filename="log.txt", filemode="a",format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 
 async def check_join(user_id: int, invited_by_user_id: int | None = None) -> bool:
@@ -234,10 +238,13 @@ class CallBackQueryHandlers(HandlerBase):
 
                         session.commit()
 
-
-
                 case InlineButtonsData.REJECT_DICE:
                     await event.delete()
+
+                case InlineButtonsData.SEND_FACTOR:
+                    step = Permission(PART=Step.GET_PAY)
+                    step_limit[int(event.sender_id)] = step
+                    await event.edit(Strings.GET_PAY)
 
         except Exception as e:
             print(e)
@@ -485,9 +492,13 @@ class NewMessageHandlers(HandlerBase):
                     await client.send_message(entity=event.chat_id, message=Strings.SELECT, buttons=TextButtons.DEPOSIT_PLAN)
 
                 case TextButtonsString.TRON:
-                    step = Permission(PART=Step.GET_PAY)
-                    step_limit[int(event.sender_id)] = step
-                    await client.send_message(entity=event.chat_id, message=Strings.send_crypto(BotConfig.WALLET))
+                    
+                    await client.send_message(
+                        entity=event.chat_id, 
+                        message=Strings.send_crypto(BotConfig.WALLET), 
+                        parse_mode="html", 
+                        buttons=InlineButtons.SEND_FACTOR
+                    )
 
                 case TextButtonsString.REFERRAL:
                     with Session(engine) as session:

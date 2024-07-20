@@ -95,7 +95,8 @@ class InlineButtonsData:
     DICE_PLAN = "DICE_PLAN_"
     ACC_DICE = "ACC_DICE_"
     REJECT_DICE = "REJECT_DICE"
-    
+    SEND_FACTOR = "SEND_FACTOR"
+
     acc_dice = lambda id, amount: f"{InlineButtonsData.ACC_DICE}{id}_{amount}"
     dice_plan = lambda id, amount: f"{InlineButtonsData.DICE_PLAN}{id}_{amount}"
     acc_withdraw = lambda withdraw_code: f"{InlineButtonsData.ACC_WITHDRAW}{withdraw_code}"
@@ -132,6 +133,7 @@ class InlineButtonString:
     JOINED_IN_CHANNEL = "تایید عضویت ✅"
     ACC_PAY = "✅ تایید کردن"
     REJECT_PAY = "❌ رد کردن"
+    SEND_FACTOR = "💳 ارسال رسید"
 
     BACK_TO_ADMIN = "📍 | بازگشت"
 
@@ -207,6 +209,10 @@ class InlineButtons:
             Button.inline(text=InlineButtonString.CHANGE_TRUST_CHANNEL, data=InlineButtonsData.CHANGE_TRUST_CHANNEL),
         ),
         BACK_TO_ADMIN
+    )
+
+    SEND_FACTOR = (
+        Button.inline(text=InlineButtonString.SEND_FACTOR, data=InlineButtonsData.SEND_FACTOR),
     )
 
 
