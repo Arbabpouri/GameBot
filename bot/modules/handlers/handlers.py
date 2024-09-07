@@ -367,23 +367,14 @@ class CallBackQueryHandlers(HandlerBase):
                         await event.answer(Strings.PLEASE_START_BOT)
 
                 case data if (data.startswith(InlineButtonsData.REJECT_PAY)):
-                    withdraw_code = data.replace(InlineButtonsData.REJECT_PAY, '')
+                    user_id = data.replace(InlineButtonsData.REJECT_PAY, '')
 
-                    with Session(engine) as session:
-
-                        withdraw_req = session.query(Withdraw).filter_by(withdraw_code=withdraw_code).first()
-
-                        if not withdraw_code:
-                            await event.delete()
-                            return
-
+                    try:
+                        await client.send_message(PeerUser(int(user_id)), Strings.PAY_REJECTED)
                         await event.edit(Strings.REJECTED)
-                        try:
-                            await client.send_message(PeerUser(int(withdraw_req.user.user_id)), Strings.PAY_REJECTED)
-                            session.delete(withdraw_req)
-                            session.commit()
-                        except Exception as e:
-                            print(e)
+                    except Exception as e:
+                        print(e)
+
 
                 case data if (data.startswith(InlineButtonsData.ACC_WITHDRAW)):
                     withdraw_code = data.replace(InlineButtonsData.ACC_WITHDRAW, '')
